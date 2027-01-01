@@ -20,3 +20,6 @@ local_docs/**/*
 
 # Benchmark datasets + run state (S3) — downloaded on demand
 evals/benchmarks/data/
+
+# One person's facts and beliefs, written by scripts/rebuild_facts_beliefs.py --apply
+rebuild-backup-*.json
