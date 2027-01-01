@@ -352,6 +352,9 @@ When the environment is active your prompt will show `(.venv)`.
 pip install -e ".[dev]"
 ```
 
+With [uv](https://docs.astral.sh/uv/), `uv sync --frozen --extra dev` installs
+the exact versions in `uv.lock` instead, the ones the tests pass on.
+
 This will take a minute or two on first run.
 
 ---
@@ -1288,7 +1291,7 @@ sdk-node/                    # TypeScript / Node.js SDK
 
 ui/                          # Next.js 15 dashboard (App Router)
 ├── auth.ts                  # NextAuth v5 config (CredentialsProvider → /auth/token)
-├── middleware.ts             # Route protection: auth → /dashboard, admin → /admin (the tab icon passes signed out)
+├── src/middleware.ts         # Route protection: auth → /dashboard, admin → /admin (the tab icon passes signed out)
 ├── next.config.ts
 ├── tailwind.config.ts       # class-based dark mode; theme toggle reads/writes localStorage
 ├── src/
