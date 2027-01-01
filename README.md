@@ -1,5 +1,7 @@
 # Smritikosh
 
+[![tests](https://github.com/kunwarmahen/smritikosh/actions/workflows/tests.yml/badge.svg)](https://github.com/kunwarmahen/smritikosh/actions/workflows/tests.yml)
+
 **स्मृतिकोश** *(Sanskrit: "memory bank/treasury")*
 
 A universal memory layer for LLM applications — a hippocampus for AI.
