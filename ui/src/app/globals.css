@@ -1,100 +1,75 @@
-@tailwind base;
 @tailwind components;
+
+:root { --scrim: rgba(45, 53, 97, .45); }
+
+/* What hangs from a line. The mark's length is how much a memory matters. */
+.hang { position: relative; border-top: 2px solid var(--line); padding: 12px 0 14px 20px; }
+.hang::before { content: ""; position: absolute; left: 0; top: -2px; width: 8px;
+  height: var(--reach, 22px); border-radius: 0 0 4px 4px; background: var(--mark, var(--haldi)); }
+.hang.none::before { display: none; }
+
+/* -- the frame -------------------------------------------------------------- */
+.view { max-width: 1180px; }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-left: auto; color: var(--ink-3); font-size: 15px; }
+.who button { color: var(--accent-ink); font-weight: 600; min-height: 36px; }
+.who button:hover, .go:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tabs a { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 2px;
+  font-weight: 600; color: var(--ink-2); text-decoration: none; border-bottom: 4px solid transparent; }
+.tabs a:hover { color: var(--ink); }
+.tabs a:focus-visible { outline-offset: -3px; }
+.tabs a[aria-current] { color: var(--accent-ink); border-bottom-color: var(--accent); }
+.tabs .apart { margin-left: auto; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+.subtabs a { min-height: 38px; padding: 6px 15px; border-radius: 99px; background: var(--sunk); color: var(--ink-2);
+  text-decoration: none; font-weight: 600; font-size: 15px; }
+.subtabs a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 24px; margin: 0 0 22px; }
+.page-head > div { flex: 1 1 320px; min-width: 0; }
+.page-head h2 { overflow-wrap: anywhere; }
+.page-head p { margin: 4px 0 0; color: var(--ink-2); max-width: 66ch; }
+@media (max-width: 760px) { .tabs .apart { margin-left: 0; } .who { margin-left: 0; } }
+
+/* -- the pieces the pages are made of ---------------------------------------- */
+.card { border-top: 2px solid var(--line); padding: 14px 0 18px; }
+.boxed { background: var(--sunk); border-radius: 12px; padding: 18px 20px; }
+.empty { border-top: 2px solid var(--line); padding: 30px 0; color: var(--ink-2); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 99px;
+  font-size: 14px; line-height: 1.5; }
+.btn-primary, .btn-secondary, .btn-ghost, .btn-danger { display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; min-height: 40px; padding: 5px 16px; border-radius: 8px; font-weight: 600; font-size: 15.5px; cursor: pointer; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-secondary { border: 1.5px solid var(--accent-ink); color: var(--accent-ink); }
+.btn-secondary:hover, .btn-ghost:hover { background: var(--accent-soft); }
+.btn-ghost { color: var(--accent-ink); padding: 5px 10px; }
+.btn-danger { border: 1.5px solid var(--clay); color: var(--clay); }
+.btn-danger:hover { background: var(--clay-soft); }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-ghost:disabled, .btn-danger:disabled { opacity: .5; cursor: not-allowed; }
+.go { color: var(--accent-ink); font-weight: 600; font-size: 15px; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+.go.bad { color: var(--clay); }
+.go:disabled { opacity: .6; text-decoration: none; }
+.input { width: 100%; min-height: 42px; padding: 8px 12px; border-radius: 8px; background: var(--sheet);
+  border: 1.5px solid var(--line); color: var(--ink); }
+.input:hover { border-color: var(--ink-3); }
+.input::placeholder { color: var(--ink-3); opacity: 1; }
+.label { display: block; margin: 0 0 5px; font-weight: 600; font-size: 15px; color: var(--ink-2); }
+.page-title { font: 700 27px/1.15 var(--title); }
+.section-title, .section-heading { font: 700 22px/1.2 var(--title); color: var(--ink); }
+.mono { font-family: var(--mono); font-size: 14px; }
+.dialog { background: var(--paper); border-top: 5px solid var(--accent); border-radius: 0 0 14px 14px;
+  box-shadow: 0 18px 50px rgba(20, 24, 50, .35); max-height: 90vh; overflow-y: auto; }
+.dialog h2, .dialog h3 { font: 700 26px/1.15 var(--title); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 17px; height: 17px; }
+
+/* The graphs are a night sky in either light: the same names, their dark values. */
+.night {
+  color-scheme: dark; color: var(--ink);
+  --paper: #12162b; --sheet: #171c36; --sunk: #1c2140; --line: #333a63;
+  --ink: #eef0f8; --ink-2: #b6bcd8; --ink-3: #a3a9c6;
+  --accent: #ffa64d; --on-accent: #1a1f3a; --accent-ink: #ffb877; --accent-soft: #2f2c44;
+  --haldi-soft: #43300f; --clay: #ff8577; --clay-soft: #331a1c; --ok: #5ecb8a; --focus: #ffc890;
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
+
+/* last, so that a page's own word on a piece wins over the piece */
 @tailwind utilities;
-
-@layer base {
-  :root {
-    --sidebar-width: 220px;
-  }
-
-  html {
-    @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
-    font-family: Inter, system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
-
-  body {
-    @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen;
-  }
-
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-track { @apply bg-transparent; }
-  ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
-  ::-webkit-scrollbar-thumb:hover { @apply bg-zinc-600; }
-}
-
-@layer components {
-  /* ── Cards ──────────────────────────────────────────────────────── */
-  .card {
-    @apply bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4;
-  }
-
-  /* ── Badges ─────────────────────────────────────────────────────── */
-  .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium;
-  }
-
-  /* ── Buttons ────────────────────────────────────────────────────── */
-  .btn {
-    @apply inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-medium text-sm
-           transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/40;
-  }
-
-  .btn-primary {
-    @apply btn bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white
-           shadow-sm shadow-violet-950;
-  }
-
-  .btn-secondary {
-    @apply btn bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700
-           text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700;
-  }
-
-  .btn-ghost {
-    @apply btn hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400
-           hover:text-zinc-900 dark:hover:text-zinc-200;
-  }
-
-  .btn-danger {
-    @apply btn bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400
-           border border-rose-500/20;
-  }
-
-  /* ── Inputs ─────────────────────────────────────────────────────── */
-  .input {
-    @apply bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700
-           rounded-lg px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100
-           placeholder-zinc-400 dark:placeholder-zinc-500
-           focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/50
-           w-full transition-all duration-150;
-  }
-
-  /* ── Typography ─────────────────────────────────────────────────── */
-  .label {
-    @apply text-xs font-medium text-zinc-500 dark:text-zinc-400 tracking-wide block mb-1.5 uppercase;
-  }
-
-  .page-title {
-    @apply text-sm font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight;
-  }
-
-  .section-title {
-    @apply text-lg font-semibold text-zinc-900 dark:text-zinc-100;
-  }
-
-  .section-heading {
-    @apply text-xs font-medium text-zinc-500 uppercase tracking-widest;
-  }
-
-  .muted {
-    @apply text-zinc-500 text-sm;
-  }
-
-  .mono {
-    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
-    @apply text-xs;
-  }
-}

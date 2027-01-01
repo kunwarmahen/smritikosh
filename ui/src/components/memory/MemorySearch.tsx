@@ -29,7 +29,7 @@ export function MemorySearch({ onResults }: Props) {
         const result = await search.mutateAsync({ query, limit: 20 });
         onResults(result.results);
       } catch {
-        setError("Search failed — please try again.");
+        setError("The search failed. Try again.");
         onResults(null);
       }
     }, 400);
@@ -46,26 +46,27 @@ export function MemorySearch({ onResults }: Props) {
   return (
     <div className="space-y-1.5">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
         <input
           type="text"
           className="input pl-9 pr-9"
-          placeholder="Search memories…"
+          placeholder="Search by meaning, like: where do I like to sit"
+          aria-label="Search your memories"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2">
           {search.isPending ? (
-            <Loader2 className="w-4 h-4 text-zinc-500 animate-spin" />
+            <Loader2 className="w-4 h-4 text-ink-3 animate-spin" />
           ) : query ? (
-            <button onClick={clear} className="text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">
+            <button onClick={clear} aria-label="Clear the search" className="text-ink-3 hover:text-ink">
               <X className="w-4 h-4" />
             </button>
           ) : null}
         </div>
       </div>
       {error && (
-        <p className="flex items-center gap-1.5 text-xs text-rose-400 px-1">
+        <p className="flex items-center gap-1.5 text-xs text-clay px-1">
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           {error}
         </p>

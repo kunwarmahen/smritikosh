@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
+import { PageHead } from "@/components/layout/Shell";
 import { useSession } from "next-auth/react";
 import { createApiClient } from "@/lib/api-client";
 
@@ -38,13 +39,8 @@ export default function PasswordPage() {
 
   return (
     <div className="max-w-md">
-      <div className="mb-6">
-        <h1 className="page-title">Password</h1>
-        <p className="text-xs text-zinc-500 mt-1">
-          The password you sign in here with. Your API keys keep working.
-        </p>
-      </div>
-      <form onSubmit={submit} className="card space-y-3">
+      <PageHead title="Password">The one you sign in here with. Your keys keep working when you change it.</PageHead>
+      <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="label" htmlFor="current">Current password</label>
           <input id="current" type="password" className="input" autoComplete="current-password"
@@ -60,13 +56,13 @@ export default function PasswordPage() {
           <input id="again" type="password" className="input" autoComplete="new-password"
                  value={again} onChange={(e) => setAgain(e.target.value)} required />
         </div>
-        {error && <p className="text-xs text-rose-400">{error}</p>}
+        {error && <p className="text-xs text-clay">{error}</p>}
         {done && (
-          <p className="text-xs text-emerald-500 flex items-center gap-1">
+          <p className="text-xs text-ok flex items-center gap-1">
             <Check className="w-3.5 h-3.5" /> Changed. Use it the next time you sign in.
           </p>
         )}
-        <button type="submit" className="btn-primary w-full justify-center" disabled={busy}>
+        <button type="submit" className="btn-primary" disabled={busy}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Change password"}
         </button>
       </form>

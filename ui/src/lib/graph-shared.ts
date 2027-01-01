@@ -10,7 +10,7 @@ export const ForceGraph3D = dynamic(
   { ssr: false },
 );
 
-export const GRAPH_BG = "#09090b";
+export const GRAPH_BG = "#12162b";
 
 // D3 force simulation defaults used across graph views
 export const GRAPH_FORCE_CONFIG = {

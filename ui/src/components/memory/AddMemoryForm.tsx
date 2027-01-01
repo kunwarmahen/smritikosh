@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { X, PenLine, Loader2, Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
+import { Dialog } from "@/components/Dialog";
 import { useStoreFact } from "@/hooks/useMemory";
 import { FACT_CATEGORIES } from "@/lib/fact-categories";
 
@@ -10,7 +11,7 @@ interface Props {
 }
 
 export function AddMemoryForm({ onClose }: Props) {
-  const [category, setCategory] = useState("skill");
+  const [category, setCategory] = useState("preference");
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
@@ -39,37 +40,12 @@ export function AddMemoryForm({ onClose }: Props) {
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-2xl animate-fade-in">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 bg-blue-500/15 rounded-md flex items-center justify-center">
-              <PenLine className="w-3.5 h-3.5 text-blue-400" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Add a memory</h2>
-              <p className="text-xs text-zinc-500">Stored as a verified fact</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 flex items-center justify-center rounded text-zinc-500
-                       hover:text-zinc-700 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+    <Dialog title="Add a memory" onClose={onClose}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Category */}
           <div>
-            <label className="label">Category</label>
-            <select
+            <label className="label">Kind</label>
+            <select aria-label="Kind"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="input"
@@ -81,28 +57,25 @@ export function AddMemoryForm({ onClose }: Props) {
           </div>
 
           {/* Key + Value side by side */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="label">
-                Key
-                <span className="ml-1 text-zinc-600 normal-case font-normal">(e.g. editor)</span>
-              </label>
-              <input
+              <label className="label">What about</label>
+              <input aria-label="What about"
                 type="text"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                placeholder="editor"
+                placeholder="seat on a train"
                 className="input"
                 required
               />
             </div>
             <div>
-              <label className="label">Value</label>
-              <input
+              <label className="label">What is true</label>
+              <input aria-label="What is true"
                 type="text"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder="neovim"
+                placeholder="by the window"
                 className="input"
                 required
               />
@@ -111,22 +84,19 @@ export function AddMemoryForm({ onClose }: Props) {
 
           {/* Note */}
           <div>
-            <label className="label">
-              Note
-              <span className="ml-1 text-zinc-600 normal-case font-normal">(optional context)</span>
-            </label>
-            <textarea
+            <label className="label">Anything else (you can leave it out)</label>
+            <textarea aria-label="Anything else (you can leave it out)"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Add context about this fact…"
+              placeholder="When it matters, or why"
               rows={2}
               className="input resize-none"
             />
           </div>
 
           {storeFact.isError && (
-            <p className="text-xs text-rose-400">
-              {storeFact.error?.message ?? "Failed to save — try again."}
+            <p className="text-xs text-clay">
+              {storeFact.error?.message ?? "It wasn't saved. Try again."}
             </p>
           )}
 
@@ -144,11 +114,10 @@ export function AddMemoryForm({ onClose }: Props) {
                 <><Check className="w-4 h-4" /> Saved</>
               ) : storeFact.isPending ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</>
-              ) : "Save memory"}
+              ) : "Remember it"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Dialog>
   );
 }

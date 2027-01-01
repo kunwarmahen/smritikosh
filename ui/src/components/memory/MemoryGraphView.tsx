@@ -1,24 +1,23 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Network } from "lucide-react";
+import { Empty, Failed, Loading } from "@/components/states";
 import { useMemoryEvent, useMemoryLinks } from "@/hooks/useMemoryGraph";
 import { ForceGraph2D, GRAPH_BG } from "@/lib/graph-shared";
-import type { MemoryEvent, MemoryLink } from "@/types";
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 const RELATION_COLORS: Record<string, string> = {
-  caused:      "#f43f5e",
-  preceded:    "#f59e0b",
-  related:     "#7c3aed",
-  contradicts: "#06b6d4",
+  caused:      "#ff8577",
+  preceded:    "#ffb347",
+  related:     "#8fa3ff",
+  contradicts: "#5ecb8a",
 };
 const RELATION_LABELS: Record<string, string> = {
   caused:      "caused",
-  preceded:    "preceded",
+  preceded:    "came before",
   related:     "related",
-  contradicts: "contradicts",
+  contradicts: "goes against",
 };
 const RELATION_PARTICLES: Record<string, number> = {
   caused:      4,
@@ -49,9 +48,8 @@ interface MemGraphLink {
 // ── Legend ────────────────────────────────────────────────────────────────────
 function Legend() {
   return (
-    <div className="absolute bottom-3 left-3 z-10 bg-white/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-700/50
-                    rounded-xl p-3 backdrop-blur-sm">
-      <p className="text-[10px] font-semibold text-zinc-500 mb-2 uppercase tracking-widest">Relations</p>
+    <div className="absolute bottom-3 left-3 z-10 bg-sheet border border-line rounded-xl p-3 backdrop-blur-sm">
+      <p className="text-xs font-bold text-ink-3 mb-2">How they join</p>
       <div className="space-y-1.5">
         {Object.entries(RELATION_LABELS).map(([key, label]) => (
           <div key={key} className="flex items-center gap-2">
@@ -59,7 +57,7 @@ function Legend() {
               className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"
               style={{ background: RELATION_COLORS[key], boxShadow: `0 0 6px ${RELATION_COLORS[key]}` }}
             />
-            <span className="text-xs text-zinc-400 capitalize">{label}</span>
+            <span className="text-xs text-ink-3">{label[0].toUpperCase() + label.slice(1)}</span>
           </div>
         ))}
       </div>
@@ -146,7 +144,7 @@ export function MemoryGraphView({ eventId }: { eventId: string }) {
       const s     = 1 / globalScale;
       const r     = (node.isAnchor ? 26 : 18) * s;
       const color = node.isAnchor
-        ? "#7c3aed"
+        ? "#ff9933"
         : (RELATION_COLORS[node.relation ?? ""] ?? "#475569");
 
       // Atmospheric halo
@@ -184,21 +182,21 @@ export function MemoryGraphView({ eventId }: { eventId: string }) {
 
       // Relation / anchor chip
       const chipY = ny + r + 7 * s;
-      ctx.font         = `600 ${8 * s}px system-ui, sans-serif`;
+      ctx.font         = `600 ${13 * s}px Mulish, system-ui, sans-serif`;
       ctx.textAlign    = "center";
       ctx.textBaseline = "top";
       ctx.fillStyle    = color;
       ctx.fillText(
-        node.isAnchor ? "anchor" : (RELATION_LABELS[node.relation ?? ""] ?? "linked"),
+        node.isAnchor ? "this one" : (RELATION_LABELS[node.relation ?? ""] ?? "linked"),
         nx, chipY,
       );
 
       // Preview text (two short lines)
       const words   = node.preview.split(" ");
       const line1   = words.slice(0, 4).join(" ") + (words.length > 4 ? " …" : "");
-      ctx.font      = `${8.5 * s}px system-ui, sans-serif`;
-      ctx.fillStyle = node.isAnchor ? "#ddd6fe" : "#94a3b8";
-      ctx.fillText(line1, nx, chipY + 11 * s);
+      ctx.font      = `${13 * s}px Mulish, system-ui, sans-serif`;
+      ctx.fillStyle = node.isAnchor ? "#fbead0" : "#94a3b8";
+      ctx.fillText(line1, nx, chipY + 17 * s);
     },
     [],
   );
@@ -233,14 +231,14 @@ export function MemoryGraphView({ eventId }: { eventId: string }) {
       const color = RELATION_COLORS[link.relation] ?? "#475569";
       const s     = 1 / globalScale;
 
-      ctx.font    = `600 ${8 * s}px system-ui, sans-serif`;
+      ctx.font    = `600 ${13 * s}px Mulish, system-ui, sans-serif`;
       const tw    = ctx.measureText(label).width;
-      const pw    = tw + 10 * s;
-      const ph    = 13 * s;
+      const pw    = tw + 14 * s;
+      const ph    = 20 * s;
 
       ctx.beginPath();
       ctx.roundRect(mx - pw / 2, my - ph / 2, pw, ph, ph / 2);
-      ctx.fillStyle   = "#09090b";
+      ctx.fillStyle   = "#12162b";
       ctx.fill();
       ctx.strokeStyle = color + "aa";
       ctx.lineWidth   = 0.8 * s;
@@ -285,42 +283,43 @@ export function MemoryGraphView({ eventId }: { eventId: string }) {
   );
 
 
+  // Everything in the frame, with room round it for the words. The places are
+  // fixed, so it is enough to do it when the frame or the links change.
+  useEffect(() => {
+    if (!dims.w || !graphData.nodes.length) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (graphRef.current) graphRef.current.zoomToFit(0, 70);
+      if (graphRef.current || ++tries > 50) clearInterval(timer);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [dims, graphData]);
+
   const isLoading = loadingEvent || loadingLinks;
   const isError   = errorEvent   || errorLinks;
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-zinc-500 py-12 justify-center">
-        <Loader2 className="w-5 h-5 animate-spin" />
-        <span className="text-sm">Loading memory graph…</span>
-      </div>
+      <Loading />
     );
   }
 
   if (isError || !anchor) {
     return (
-      <div className="card border-rose-500/30 bg-rose-500/5 text-center py-8">
-        <p className="text-rose-400 text-sm">Failed to load memory graph.</p>
-      </div>
+      <Failed>What it led to couldn&apos;t be read.</Failed>
     );
   }
 
   if (!linksData?.links.length) {
     return (
-      <div className="card text-center py-12">
-        <Network className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
-        <p className="text-zinc-400 text-sm font-medium">No narrative links yet.</p>
-        <p className="text-zinc-600 text-xs mt-1">
-          Links are created during consolidation when events are causally or temporally connected.
-        </p>
-      </div>
+      <Empty title="Nothing yet">Memories are joined when one led to another.</Empty>
     );
   }
 
   return (
     <div ref={containerRef}
-         className="relative rounded-xl overflow-hidden border border-zinc-700/50 bg-zinc-950"
-         style={{ height: "calc(100vh - 340px)" }}>
+         className="night relative overflow-hidden rounded-xl bg-paper"
+         style={{ height: "min(56vh, 480px)", minHeight: 320 }}>
       <ForceGraph2D
         ref={graphRef}
         width={dims.w || undefined}
@@ -341,14 +340,12 @@ export function MemoryGraphView({ eventId }: { eventId: string }) {
         linkCanvasObject={drawLink}
         linkCurvature={0.15}
         backgroundColor={GRAPH_BG}
-        onEngineStop={() => graphRef.current?.zoomToFit(400, 60)}
         nodeLabel=""
       />
       <Legend />
       <div className="absolute top-3 right-3 z-10">
-        <span className="text-xs text-zinc-500 bg-zinc-900/80 border border-zinc-700/50
-                         rounded-lg px-2 py-1 backdrop-blur-sm">
-          {linksData.links.length} link{linksData.links.length !== 1 ? "s" : ""} · click to navigate
+        <span className="text-xs text-ink-3 bg-sheet border border-line rounded-lg px-2 py-1 backdrop-blur-sm">
+          {linksData.links.length} link{linksData.links.length !== 1 ? "s" : ""}. Press one to open it
         </span>
       </div>
     </div>

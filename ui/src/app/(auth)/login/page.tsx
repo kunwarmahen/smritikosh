@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Brain, Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Loading } from "@/components/states";
 
 function LoginForm() {
   const router = useRouter();
@@ -24,7 +25,7 @@ function LoginForm() {
     const result = await signIn("credentials", { username, password, redirect: false });
     setLoading(false);
     if (result?.error) {
-      setError("Incorrect username or password.");
+      setError("That name and password don't match.");
     } else {
       router.push(callbackUrl);
     }
@@ -38,8 +39,7 @@ function LoginForm() {
           id="username"
           type="text"
           className="input"
-          placeholder="alice"
-          value={username}
+                    value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           autoFocus
@@ -53,25 +53,21 @@ function LoginForm() {
           <input
             id="password"
             type={showPassword ? "text" : "password"}
-            className="input pr-10"
-            placeholder="••••••••"
+            className="input pr-16"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             required
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-400 transition-colors"
-          >
-            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          <button type="button" onClick={() => setShowPassword(!showPassword)}
+                  className="go absolute right-3 top-1/2 -translate-y-1/2">
+            {showPassword ? "Hide" : "Show"}
           </button>
         </div>
       </div>
 
       {error && (
-        <p className="text-rose-400 text-xs bg-rose-500/8 border border-rose-500/20 rounded-lg px-3 py-2">
+        <p className="note bad mb-0" role="alert">
           {error}
         </p>
       )}
@@ -84,7 +80,7 @@ function LoginForm() {
         {loading ? (
           <><Loader2 className="w-4 h-4 animate-spin" /> Signing in…</>
         ) : (
-          "Continue"
+          "Sign in"
         )}
       </button>
     </form>
@@ -93,41 +89,18 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 px-4">
-      {/* Ambient glow */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
-                        w-[600px] h-[600px] rounded-full"
-          style={{
-            background: "radial-gradient(circle, rgba(109,40,217,0.06) 0%, transparent 70%)",
-          }}
-        />
-      </div>
-
-      <div className="relative w-full max-w-[340px]">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12
-                          bg-violet-600 rounded-2xl mb-5 shadow-lg shadow-violet-950">
-            <Brain className="w-6 h-6 text-white" />
-          </div>
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Smritikosh</h1>
-          <p className="text-zinc-600 text-sm mt-1">Memory Dashboard</p>
-        </div>
-
-        {/* Form card */}
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6">
-          <Suspense fallback={
-            <div className="flex justify-center py-10">
-              <Loader2 className="w-5 h-5 animate-spin text-zinc-600" />
-            </div>
-          }>
-            <LoginForm />
-          </Suspense>
-        </div>
-
-        <p className="text-center text-zinc-700 text-xs mt-5">
-          Contact your administrator for access
+    <div className="view">
+      <span className="word" lang="hi" aria-hidden="true">स्मृति</span>
+      <div className="section-head"><h1>Memory</h1></div>
+      <div className="max-w-[380px]">
+        <p className="mb-6 text-ink-2">
+          What your agents remember about you. Sign in to see it, correct it, or delete it.
+        </p>
+        <Suspense fallback={<Loading />}>
+          <LoginForm />
+        </Suspense>
+        <p className="mt-6 text-xs text-ink-3">
+          No account? Whoever runs this house can make you one.
         </p>
       </div>
     </div>

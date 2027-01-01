@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { X, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Dialog } from "@/components/Dialog";
 import { useCreateProcedure } from "@/hooks/useProcedures";
 
 interface Props {
-  open: boolean;
   onClose: () => void;
 }
 
-export function NewProcedureDrawer({ open, onClose }: Props) {
+export function NewProcedureDrawer({ onClose }: Props) {
   const create = useCreateProcedure();
   const [trigger, setTrigger]       = useState("");
   const [instruction, setInstruction] = useState("");
@@ -21,7 +21,7 @@ export function NewProcedureDrawer({ open, onClose }: Props) {
     e.preventDefault();
     setError("");
     if (!trigger.trim() || !instruction.trim()) {
-      setError("Trigger and instruction are required.");
+      setError("Say when, and what it should always do.");
       return;
     }
     try {
@@ -32,50 +32,29 @@ export function NewProcedureDrawer({ open, onClose }: Props) {
       setPriority(5);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create procedure.");
+      setError(err instanceof Error ? err.message : "It wasn't saved. Try again.");
     }
   }
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-zinc-950/80 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* Panel */}
-      <div className="relative z-10 w-full sm:max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700
-                      rounded-t-2xl sm:rounded-2xl shadow-2xl p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">New Procedure</h2>
-          <button onClick={onClose} className="text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
+    <Dialog title="New instruction" onClose={onClose}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label">Trigger</label>
-            <input
+            <label className="label">When</label>
+            <input aria-label="When"
               type="text"
               className="input mt-1"
-              placeholder="when user asks about diet…"
+              placeholder="I ask about food"
               value={trigger}
               onChange={(e) => setTrigger(e.target.value)}
             />
-            <p className="text-xs text-zinc-600 mt-1">
-              A short phrase or condition that activates this procedure.
-            </p>
           </div>
 
           <div>
-            <label className="label">Instruction</label>
-            <textarea
+            <label className="label">Always</label>
+            <textarea aria-label="Always"
               className="input mt-1 h-24 resize-none"
-              placeholder="Always include their dietary restrictions and preferred cuisine…"
+              placeholder="remember that I'm vegetarian"
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
             />
@@ -83,8 +62,8 @@ export function NewProcedureDrawer({ open, onClose }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Category</label>
-              <input
+              <label className="label">Kind</label>
+              <input aria-label="Kind"
                 type="text"
                 className="input mt-1"
                 placeholder="general"
@@ -93,8 +72,8 @@ export function NewProcedureDrawer({ open, onClose }: Props) {
               />
             </div>
             <div>
-              <label className="label">Priority (1–10)</label>
-              <input
+              <label className="label">Priority, 1 to 10</label>
+              <input aria-label="Priority, 1 to 10"
                 type="number"
                 className="input mt-1"
                 min={1}
@@ -106,7 +85,7 @@ export function NewProcedureDrawer({ open, onClose }: Props) {
           </div>
 
           {error && (
-            <p className="text-xs text-rose-400">{error}</p>
+            <p className="text-xs text-clay">{error}</p>
           )}
 
           <div className="flex gap-3 pt-1">
@@ -119,11 +98,10 @@ export function NewProcedureDrawer({ open, onClose }: Props) {
               className="btn-primary flex-1 flex items-center justify-center gap-2"
             >
               {create.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Create
+              Save
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Dialog>
   );
 }

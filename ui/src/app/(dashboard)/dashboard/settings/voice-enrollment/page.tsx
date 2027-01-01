@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, CheckCircle2, AlertCircle, Loader2, Trash2, RefreshCw, Radio } from 'lucide-react';
+import { Loader2, Radio } from "lucide-react";
+import { PageHead } from "@/components/layout/Shell";
 import { useSession } from 'next-auth/react';
 import { useVoiceEnrollmentStatus, useEnrollVoice, useDeleteVoiceEnrollment } from '@/hooks/useMemory';
 
@@ -100,7 +101,7 @@ export default function VoiceEnrollmentPage() {
         if (remaining <= 0) stopRecording();
       }, 1000);
     } catch (err) {
-      setErrorMsg('Microphone access denied. Please allow microphone access in your browser settings.');
+      setErrorMsg("The browser didn't allow the microphone. Allow it for this page, then try again. Away from this computer, it needs an https address.");
       setRecordState('error');
     }
   }, [animateWaveform, stopRecording]);
@@ -118,7 +119,7 @@ export default function VoiceEnrollmentPage() {
       await enrollVoice.mutateAsync(formData);
       setRecordState('done');
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Enrollment failed');
+      setErrorMsg(err instanceof Error ? err.message : "It wasn't kept. Try again.");
       setRecordState('error');
     }
   };
@@ -149,74 +150,38 @@ export default function VoiceEnrollmentPage() {
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mb-1">Voice Enrollment</h1>
-        <p className="text-sm text-zinc-400">
-          Record a 30-second voice sample to enable speaker identification in meeting recordings.
-          Your voice profile is used to find your speech segments and extract only what you said.
-        </p>
+      <PageHead title="Your voice">
+        Read aloud for 30 seconds. In a recorded meeting, only what you said is then remembered.
+      </PageHead>
+
+      <div className="boxed mb-6 flex flex-wrap items-center justify-between gap-3">
+        {enrollmentStatus.isLoading ? "Looking…" : isEnrolled ? (
+          <>
+            <div>
+              <b>{hasEmbedding ? "Your voice is known" : "Your sample is kept, but not in use"}</b>
+              <p className="text-xs text-ink-2">
+                {hasEmbedding
+                  ? enrollmentStatus.data?.enrolled_at && `Since ${new Date(enrollmentStatus.data.enrolled_at).toLocaleDateString()}`
+                  : <>This computer needs one more program to tell voices apart: <code>pip install resemblyzer</code></>}
+              </p>
+            </div>
+            <button onClick={handleDelete} disabled={deleteEnrollment.isPending} className="btn-danger">
+              {deleteEnrollment.isPending ? "Deleting…" : "Delete it"}
+            </button>
+          </>
+        ) : "Your voice isn't known yet."}
       </div>
 
-      {/* Current enrollment status */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Enrollment Status</h2>
-          {enrollmentStatus.isLoading && (
-            <Loader2 className="h-4 w-4 text-zinc-500 animate-spin" />
-          )}
-        </div>
-
-        {!enrollmentStatus.isLoading && (
-          <div className="flex items-center gap-3">
-            {isEnrolled ? (
-              <>
-                <CheckCircle2 className="h-5 w-5 text-emerald-400 flex-shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {hasEmbedding ? 'Enrolled with speaker embedding' : 'Enrolled (no embedding)'}
-                  </p>
-                  <p className="text-xs text-zinc-500 mt-0.5">
-                    {hasEmbedding
-                      ? `Speaker d-vector: ${enrollmentStatus.data?.embedding_dim ?? '?'} dimensions · Enrolled ${enrollmentStatus.data?.enrolled_at ? new Date(enrollmentStatus.data.enrolled_at).toLocaleDateString() : ''}`
-                      : 'Install resemblyzer for speaker matching: pip install resemblyzer'}
-                  </p>
-                </div>
-                <button
-                  onClick={handleDelete}
-                  disabled={deleteEnrollment.isPending}
-                  className="ml-auto text-zinc-500 hover:text-rose-400 transition-colors p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950"
-                  title="Remove enrollment"
-                >
-                  {deleteEnrollment.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4" />
-                  )}
-                </button>
-              </>
-            ) : (
-              <>
-                <MicOff className="h-5 w-5 text-zinc-600 flex-shrink-0" />
-                <p className="text-sm text-zinc-500">Not enrolled — record a sample below</p>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Recorder */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
-        <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-4">
-          {isEnrolled ? 'Re-enroll' : 'Record Voice Sample'}
-        </h2>
+      <div className="card">
+        <h3 className="section-heading mb-4">{isEnrolled ? "Record it again" : "Record it"}</h3>
 
         {/* Waveform visualiser */}
-        <div className="flex items-end justify-center gap-0.5 h-16 mb-5 bg-zinc-100 dark:bg-zinc-950 rounded-lg px-4 py-2">
+        <div className="flex items-end justify-center gap-0.5 h-16 mb-5 bg-sunk rounded-lg px-4 py-2">
           {waveformData.map((h, i) => (
             <div
               key={i}
               className={`w-1.5 rounded-sm transition-all duration-75 ${
-                recordState === 'recording' ? 'bg-violet-400' : 'bg-zinc-700'
+                recordState === 'recording' ? 'bg-accent' : 'bg-ink-3'
               }`}
               style={{ height: `${h}px` }}
             />
@@ -228,24 +193,22 @@ export default function VoiceEnrollmentPage() {
           {recordState === 'idle' && (
             <button
               onClick={startRecording}
-              className="flex items-center gap-2 px-6 py-3 bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-medium text-sm transition-colors"
+              className="btn-primary"
             >
-              <Mic className="h-4 w-4" />
-              Start Recording
+              Start recording
             </button>
           )}
 
           {recordState === 'recording' && (
             <>
-              <div className="flex items-center gap-2 text-sm text-rose-400">
+              <div className="flex items-center gap-2 text-sm text-clay">
                 <Radio className="h-4 w-4 animate-pulse" />
-                Recording — {secondsLeft}s left
+                Recording, {secondsLeft} seconds left
               </div>
               <button
                 onClick={stopRecording}
-                className="flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-medium text-sm transition-colors"
+                className="btn-danger"
               >
-                <MicOff className="h-4 w-4" />
                 Stop
               </button>
             </>
@@ -255,88 +218,56 @@ export default function VoiceEnrollmentPage() {
             <div className="flex items-center gap-3">
               <button
                 onClick={handleReRecord}
-                className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl font-medium text-sm transition-colors"
+                className="btn-secondary"
               >
-                <RefreshCw className="h-4 w-4" />
-                Re-record
+                Record again
               </button>
               <button
                 onClick={handleUpload}
-                className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-medium text-sm transition-colors"
+                className="btn-primary"
               >
-                <CheckCircle2 className="h-4 w-4" />
-                Save Enrollment
+                Keep it
               </button>
             </div>
           )}
 
           {recordState === 'uploading' && (
-            <div className="flex items-center gap-2 text-sm text-zinc-400">
-              <Loader2 className="h-4 w-4 animate-spin text-violet-400" />
-              Computing speaker embedding…
+            <div className="flex items-center gap-2 text-sm text-ink-3">
+              <Loader2 className="h-4 w-4 animate-spin text-accent-ink" />
+              Learning your voice…
             </div>
           )}
 
           {recordState === 'done' && (
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 text-sm text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" />
-                Enrolled successfully
+              <div className="flex items-center gap-2 text-sm text-ok">
+                Your voice is known now
               </div>
               <button
                 onClick={handleReRecord}
-                className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl font-medium text-sm transition-colors"
+                className="btn-secondary"
               >
-                <RefreshCw className="h-4 w-4" />
-                Re-record
+                Record again
               </button>
             </div>
           )}
 
           {recordState === 'error' && (
             <div className="flex flex-col items-center gap-3">
-              <div className="flex items-center gap-2 text-sm text-rose-400">
-                <AlertCircle className="h-4 w-4" />
+              <div className="flex items-center gap-2 text-sm text-clay">
                 {errorMsg || 'Something went wrong'}
               </div>
               <button
                 onClick={handleReRecord}
-                className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl font-medium text-sm transition-colors"
+                className="btn-secondary"
               >
-                <RefreshCw className="h-4 w-4" />
                 Try again
               </button>
             </div>
           )}
         </div>
 
-        <p className="text-xs text-zinc-600 text-center mt-4">
-          Read anything aloud — a passage of text, today's plans, anything natural. 30 seconds is enough.
-        </p>
-      </div>
-
-      {/* How it works */}
-      <div className="mt-6 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/50 rounded-xl p-5 space-y-2">
-        <h3 className="text-xs font-medium text-zinc-500 uppercase tracking-widest mb-3">How it works</h3>
-        <div className="flex gap-3 text-sm text-zinc-400">
-          <span className="text-violet-400 font-mono text-xs mt-0.5">1</span>
-          Record 30 seconds of your voice
-        </div>
-        <div className="flex gap-3 text-sm text-zinc-400">
-          <span className="text-violet-400 font-mono text-xs mt-0.5">2</span>
-          A speaker d-vector embedding is computed from your sample
-        </div>
-        <div className="flex gap-3 text-sm text-zinc-400">
-          <span className="text-violet-400 font-mono text-xs mt-0.5">3</span>
-          When you upload a meeting recording, your voice is identified automatically
-        </div>
-        <div className="flex gap-3 text-sm text-zinc-400">
-          <span className="text-violet-400 font-mono text-xs mt-0.5">4</span>
-          Only your speech is extracted — other participants are ignored
-        </div>
-        <p className="text-xs text-zinc-600 pt-2">
-          Requires resemblyzer (pip install resemblyzer) and optionally pyannote.audio for full diarization.
-        </p>
+        <p className="mt-4 text-center text-ink-2">Read anything you like: a page of a book, or your plans for today.</p>
       </div>
     </div>
   );

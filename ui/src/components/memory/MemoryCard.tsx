@@ -1,175 +1,80 @@
 "use client";
 
 import { useState } from "react";
-import { formatDistanceToNow } from "date-fns";
-import { Network, ThumbsUp, ThumbsDown, Trash2, Tag, GitMerge, Sparkles } from "lucide-react";
-import { clsx } from "clsx";
 import { useDeleteEvent, useSubmitFeedback } from "@/hooks/useMemory";
-import type { MemoryEvent } from "@/types";
-import { importanceLevel } from "@/types";
+import { ago } from "@/lib/ago";
 import { SourceBadge } from "./SourceBadge";
+import type { MemoryEvent } from "@/types";
 
 interface Props {
   event: MemoryEvent;
   onViewGraph?: (eventId: string) => void;
 }
 
-const IMPORTANCE_BORDER: Record<string, string> = {
-  high:   "border-l-emerald-500/70",
-  medium: "border-l-amber-500/70",
-  low:    "border-l-zinc-700",
-};
-
-const IMPORTANCE_DOT: Record<string, string> = {
-  high:   "bg-emerald-500",
-  medium: "bg-amber-500",
-  low:    "bg-zinc-600",
-};
+/** How far a memory's mark hangs: 10px when it hardly matters, 64 when it matters most. */
+export const reach = (score: number) =>
+  ({ "--reach": `${Math.round(10 + 54 * Math.min(1, Math.max(0, score)))}px` }) as React.CSSProperties;
 
 export function MemoryCard({ event, onViewGraph }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const [feedbackGiven, setFeedbackGiven] = useState<string | null>(null);
-  const submitFeedback = useSubmitFeedback();
-  const deleteEvent = useDeleteEvent();
+  const [said, setSaid] = useState<"positive" | "negative" | null>(null);
+  const feedback = useSubmitFeedback();
+  const remove = useDeleteEvent();
 
-  const level = importanceLevel(event.importance_score);
   const isLong = event.raw_text.length > 220;
-  const displayText = expanded || !isLong
-    ? event.raw_text
-    : event.raw_text.slice(0, 220) + "…";
+  const text = expanded || !isLong ? event.raw_text : event.raw_text.slice(0, 220) + "…";
+  const matters = Math.round(event.importance_score * 100);
 
-  const timeAgo = (() => {
+  async function say(type: "positive" | "negative") {
+    if (said) return;
+    setSaid(type);
     try {
-      const ts = event.created_at.endsWith("Z") ? event.created_at : event.created_at + "Z";
-      return formatDistanceToNow(new Date(ts), { addSuffix: true });
-    } catch { return ""; }
-  })();
-
-  async function handleFeedback(type: "positive" | "negative" | "neutral") {
-    if (feedbackGiven) return;
-    setFeedbackGiven(type);
-    await submitFeedback.mutateAsync({ event_id: event.event_id, feedback_type: type });
+      await feedback.mutateAsync({ event_id: event.event_id, feedback_type: type });
+    } catch { setSaid(null); }
   }
 
   async function handleDelete() {
-    if (!confirm("Delete this memory? This cannot be undone.")) return;
-    await deleteEvent.mutateAsync(event.event_id);
+    if (!confirm("Delete this memory? This can't be undone.")) return;
+    await remove.mutateAsync(event.event_id);
   }
 
   return (
-    <div
-      className={clsx(
-        "group relative bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl",
-        "border-l-2 pl-4 pr-4 py-3.5",
-        "hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors duration-100",
-        IMPORTANCE_BORDER[level],
-      )}
-    >
-      {/* Top row: meta + timestamp */}
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-          <span
-            className={clsx("w-1.5 h-1.5 rounded-full flex-shrink-0", IMPORTANCE_DOT[level])}
-            title={`Importance: ${(event.importance_score * 100).toFixed(0)}%`}
-          />
-          <span className="mono text-zinc-600">
-            {(event.importance_score * 100).toFixed(0)}%
-          </span>
-          {event.consolidated && (
-            <span className="badge bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700/60">
-              <GitMerge className="w-3 h-3" />
-              consolidated
-            </span>
-          )}
-          {event.cluster_label && (
-            <span className="badge bg-violet-500/10 text-violet-400 border border-violet-500/20">
-              <Tag className="w-3 h-3" />
-              {event.cluster_label}
-            </span>
-          )}
-          {event.hybrid_score !== undefined && (
-            <span
-              className="badge bg-sky-500/10 text-sky-400 border border-sky-500/20"
-              title={`Similarity: ${(event.similarity_score! * 100).toFixed(0)}%`}
-            >
-              <Sparkles className="w-3 h-3" />
-              {(event.hybrid_score * 100).toFixed(0)}% match
-            </span>
-          )}
-          {event.source_type && event.source_type !== "api_explicit" && (
-            <SourceBadge sourceType={event.source_type} />
-          )}
-        </div>
-        <span className="text-xs text-zinc-600 flex-shrink-0">{timeAgo}</span>
-      </div>
-
-      {/* Text body */}
-      <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{displayText}</p>
+    <article className="hang" style={reach(event.importance_score)}>
+      <p className="max-w-[75ch] text-[17px] [overflow-wrap:anywhere]">{text}</p>
       {isLong && (
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="mt-1.5 text-xs text-zinc-600 hover:text-zinc-400 transition-colors"
-        >
-          {expanded ? "Show less" : "Show more"}
+        <button onClick={() => setExpanded(!expanded)} className="go" aria-expanded={expanded}>
+          {expanded ? "Show less" : "Show all of it"}
         </button>
       )}
-
-      {/* Summary */}
       {event.summary && event.consolidated && (
-        <div className="mt-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
-          <p className="section-heading mb-1">Summary</p>
-          <p className="text-xs text-zinc-500 leading-relaxed">{event.summary}</p>
-        </div>
+        <p className="mt-1 max-w-[75ch] text-sm text-ink-2"><b>In short:</b> {event.summary}</p>
       )}
-
-      {/* Actions — visible on hover */}
-      <div
-        className="flex items-center justify-between mt-3 pt-2.5 border-t border-zinc-200/80 dark:border-zinc-800/60
-                   opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-      >
-        <div className="flex items-center gap-0.5">
-          {(["positive", "negative"] as const).map((type) => (
-            <button
-              key={type}
-              onClick={() => handleFeedback(type)}
-              disabled={!!feedbackGiven || submitFeedback.isPending}
-              className={clsx(
-                "w-6 h-6 flex items-center justify-center rounded transition-colors",
-                feedbackGiven === type
-                  ? type === "positive" ? "text-emerald-400" : "text-rose-400"
-                  : "text-zinc-400 dark:text-zinc-700 hover:text-zinc-600 dark:hover:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800",
-              )}
-              title={type}
-            >
-              {type === "positive"
-                ? <ThumbsUp className="w-3.5 h-3.5" />
-                : <ThumbsDown className="w-3.5 h-3.5" />}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-1">
-          {onViewGraph && (
-            <button
-              onClick={() => onViewGraph(event.event_id)}
-              className="flex items-center gap-1.5 text-xs text-zinc-600 hover:text-violet-400
-                         px-2 py-1 rounded hover:bg-violet-500/10 transition-colors"
-            >
-              <Network className="w-3.5 h-3.5" />
-              Graph
-            </button>
-          )}
-          <button
-            onClick={handleDelete}
-            disabled={deleteEvent.isPending}
-            className="w-6 h-6 flex items-center justify-center rounded text-zinc-700
-                       hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-            title="Delete"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+        <span>{ago(event.created_at)}</span>
+        <span title="How much it matters, from 0 to 100">Matters {matters}</span>
+        {event.hybrid_score !== undefined && (
+          <span className="font-bold text-accent-ink">{Math.round(event.hybrid_score * 100)}% match</span>
+        )}
+        {event.cluster_label && <span className="badge bg-accent-soft text-accent-ink">{event.cluster_label}</span>}
+        {event.source_type && event.source_type !== "api_explicit" && <SourceBadge sourceType={event.source_type} />}
       </div>
-    </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-5">
+        {said ? (
+          <span className="flex min-h-[36px] items-center text-xs text-ink-2" role="status">
+            {said === "positive" ? "Noted: it matters more now" : "Noted: it matters less now"}
+          </span>
+        ) : (
+          <>
+            <button className="go" onClick={() => say("positive")}>Useful</button>
+            <button className="go" onClick={() => say("negative")}>Not useful</button>
+          </>
+        )}
+        {onViewGraph && (
+          <button className="go" onClick={() => onViewGraph(event.event_id)}>What it led to</button>
+        )}
+        <button className="go bad" onClick={handleDelete} disabled={remove.isPending}>Delete</button>
+        {remove.isError && <span className="text-xs text-clay">It wasn&apos;t deleted. Try again.</span>}
+      </div>
+    </article>
   );
 }

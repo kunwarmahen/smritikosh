@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Smritikosh: a bookmark left in place, hung from the line Hindi letters hang from -->
+  <rect width="64" height="64" rx="14" fill="#4A5060"/>
+  <path d="M0 12H64V20H0Z" fill="#fff"/><path d="M17 18H47V57L32 45L17 57Z" fill="#fff"/>
+</svg>

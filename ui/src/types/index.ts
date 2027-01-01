@@ -272,32 +272,23 @@ export function importanceLevel(score: number): ImportanceLevel {
   return "low";
 }
 
+/** What happened to a memory, in words. */
 export const EVENT_TYPE_LABELS: Record<string, string> = {
-  "memory.encoded":           "Encoded",
-  "memory.facts_extracted":   "Facts extracted",
-  "memory.consolidated":      "Consolidated",
-  "memory.reconsolidated":    "Reconsolidated",
-  "memory.pruned":            "Pruned",
-  "memory.prune_run":         "Pruning run",
-  "memory.reconsolidate_run": "Reconsolidation run",
-  "memory.clustered":         "Clustered",
-  "belief.mined":             "Belief mined",
-  "feedback.submitted":       "Feedback",
-  "context.built":            "Context built",
-  "search.performed":         "Search",
+  "memory.encoded":           "Remembered",
+  "memory.facts_extracted":   "Facts found",
+  "memory.consolidated":      "Put in short",
+  "memory.reconsolidated":    "Brought up to date",
+  "memory.pruned":            "Let go",
+  "memory.prune_run":         "Looked for what to let go",
+  "memory.reconsolidate_run": "Looked for what to update",
+  "memory.clustered":         "Sorted into topics",
+  "belief.mined":             "Belief guessed",
+  "feedback.submitted":       "You said if it was useful",
+  "context.built":            "Given to an agent",
+  "search.performed":         "Searched",
 };
 
-export const EVENT_TYPE_COLORS: Record<string, string> = {
-  "memory.encoded":           "text-violet-400",
-  "memory.facts_extracted":   "text-blue-400",
-  "memory.consolidated":      "text-emerald-400",
-  "memory.reconsolidated":    "text-cyan-400",
-  "memory.pruned":            "text-rose-400",
-  "memory.prune_run":         "text-rose-300",
-  "memory.reconsolidate_run": "text-cyan-300",
-  "memory.clustered":         "text-amber-400",
-  "belief.mined":             "text-purple-400",
-  "feedback.submitted":       "text-green-400",
-  "context.built":            "text-sky-400",
-  "search.performed":         "text-indigo-400",
-};
+/** The colour of its mark: marigold for something new, red for something gone. */
+export const eventMark = (type: string) =>
+  ({ "--mark": /pruned/.test(type) ? "var(--clay)"
+      : /encoded|facts|mined/.test(type) ? "var(--haldi)" : "var(--line)" }) as React.CSSProperties;

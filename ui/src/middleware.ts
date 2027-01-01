@@ -13,6 +13,12 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
     return NextResponse.redirect(loginUrl);
   }
 
+  // Signed in already → not the sign-in page (the house's menu leads back to
+  // the page it was drawn on, which may have been that one)
+  if (session && pathname === "/login") {
+    return NextResponse.redirect(new URL("/dashboard/memories", req.url));
+  }
+
   // Admin routes: require admin role
   if (pathname.startsWith("/admin") && session?.user?.role !== "admin") {
     return NextResponse.redirect(new URL("/dashboard/memories", req.url));
@@ -23,6 +29,6 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|house.js|.*favicon.svg).*)",
   ],
 };

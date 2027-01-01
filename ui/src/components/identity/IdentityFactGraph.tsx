@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Network, BookOpen, ExternalLink, X, ChevronLeft } from "lucide-react";
+import { Loader2, Network, BookOpen, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
 import { useFactGraph } from "@/hooks/useFactGraph";
 import { useQueries } from "@tanstack/react-query";
@@ -163,12 +163,12 @@ function makeTextLabel(label: string, subLabel: string, textColor: string, fontS
   ctx.textAlign = "center";
   if (subLabel) {
     ctx.fillStyle = textColor + "cc";
-    ctx.font = `${fontSize - 3}px system-ui, sans-serif`;
+    ctx.font = `${fontSize - 3}px Mulish, system-ui, sans-serif`;
     ctx.textBaseline = "middle";
     ctx.fillText(subLabel.toUpperCase(), canvasW / 2, lineH * 0.5 + 2);
   }
   ctx.fillStyle = textColor;
-  ctx.font = `bold ${fontSize}px system-ui, sans-serif`;
+  ctx.font = `bold ${fontSize}px Mulish, system-ui, sans-serif`;
   ctx.textBaseline = "middle";
   const displayLabel = label.length > 22 ? label.slice(0, 20) + "…" : label;
   ctx.fillText(displayLabel, canvasW / 2, (subLabel ? lineH * 1.5 : lineH * 0.5) + 2);
@@ -188,21 +188,21 @@ function makeNode3D(node: GraphNode) {
 
     // Gem core — low-poly icosahedron
     const coreGeo = new THREE.IcosahedronGeometry(7, 0);
-    const coreMat = new THREE.MeshLambertMaterial({ color: 0x7c3aed, emissive: 0x4c1d95, emissiveIntensity: 0.6 });
+    const coreMat = new THREE.MeshLambertMaterial({ color: 0xff9933, emissive: 0xb35400, emissiveIntensity: 0.6 });
     group.add(new THREE.Mesh(coreGeo, coreMat));
 
     // Wireframe shell over the gem
-    const wireMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.35 });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, wireframe: true, transparent: true, opacity: 0.35 });
     group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(7.2, 0), wireMat));
 
     // Orbiting ring
     const ringGeo = new THREE.TorusGeometry(11, 0.6, 6, 32);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.55 });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff9933, transparent: true, opacity: 0.55 });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = Math.PI / 3;
     group.add(ring);
 
-    const label = makeTextLabel("You", "", "#e9d5ff", 16);
+    const label = makeTextLabel("You", "", "#fff1dc", 16);
     label.position.set(0, 18, 0);
     group.add(label);
     return group;
@@ -253,17 +253,16 @@ function makeNode3D(node: GraphNode) {
 }
 
 // ── Legend ────────────────────────────────────────────────────────────────────
-function Legend() {
-  const items = Object.entries(CATEGORY_STYLES).map(([cat, s]) => ({ cat, color: s.border }));
+function Legend({ shown }: { shown: Set<string> }) {
+  const items = Object.entries(CATEGORY_STYLES).filter(([cat]) => shown.has(cat)).map(([cat, s]) => ({ cat, color: s.border }));
   return (
-    <div className="absolute bottom-3 left-3 z-10 bg-zinc-900/90 border border-zinc-700/50
-                    rounded-xl p-3 backdrop-blur-sm max-h-[460px] overflow-y-auto">
-      <p className="text-xs font-medium text-zinc-500 mb-2 uppercase tracking-wide">Categories</p>
+    <div className="absolute bottom-3 left-3 z-10 hidden sm:block bg-sheet border border-line rounded-xl p-3 backdrop-blur-sm max-h-[460px] overflow-y-auto">
+      <p className="text-xs font-medium text-ink-3 mb-2">Kinds of fact</p>
       <div className="space-y-1">
         {items.map(({ cat, color }) => (
           <div key={cat} className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: color }} />
-            <span className="text-xs text-zinc-400 capitalize">{cat}</span>
+            <span className="text-xs text-ink-3 capitalize">{cat}</span>
           </div>
         ))}
       </div>
@@ -272,6 +271,11 @@ function Legend() {
 }
 
 // ── Source memories panel ─────────────────────────────────────────────────────
+/** Some browsers can't draw 3D; there the map is flat, and no choice is offered. */
+function canDraw3D(): boolean {
+  try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+}
+
 /** The whole fact as the 3D hover tooltip -- escaped, since the library
  *  renders it as HTML and a fact is the user's own text. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -318,26 +322,26 @@ function SourceMemoriesPanel({ fact, onClose }: { fact: SelectedFact; onClose: (
   }, [results, fact.sourceEventIds]);
 
   return (
-    <div className="absolute top-0 right-0 h-full w-96 z-20 flex flex-col bg-zinc-900/95 border-l border-zinc-700/50 backdrop-blur-sm">
-      <div className="flex items-start justify-between p-4 border-b border-zinc-700/50 flex-shrink-0">
+    <div className="absolute top-0 right-0 h-full w-full max-w-96 z-20 flex flex-col bg-sheet border-l border-line backdrop-blur-sm">
+      <div className="flex items-start justify-between p-4 border-b border-line flex-shrink-0">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="inline-block w-2 h-2 rounded-sm flex-shrink-0" style={{ background: style.border }} />
-            <span className="text-xs text-zinc-500 capitalize">{fact.category}</span>
+            <span className="text-xs text-ink-3 capitalize">{fact.category}</span>
           </div>
-          <p className="text-sm font-semibold text-zinc-100 break-words whitespace-pre-wrap select-text">{fact.label}</p>
+          <p className="text-sm font-bold text-ink-3 break-words whitespace-pre-wrap select-text">{fact.label}</p>
           <div className="flex items-center gap-3 mt-1.5">
             {fact.confidence != null && (
-              <span className="text-xs text-zinc-500">{(fact.confidence * 100).toFixed(0)}% confidence</span>
+              <span className="text-xs text-ink-3">{(fact.confidence * 100).toFixed(0)}% sure</span>
             )}
             {fact.frequency_count != null && (
-              <span className="text-xs text-zinc-500">seen {fact.frequency_count}×</span>
+              <span className="text-xs text-ink-3">said {fact.frequency_count} times</span>
             )}
           </div>
         </div>
         <button
           onClick={onClose}
-          className="ml-2 p-1 rounded-md text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50 transition-colors flex-shrink-0"
+          className="ml-2 p-1 rounded-md text-ink-3 hover:text-ink hover:bg-line transition-colors flex-shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -345,27 +349,27 @@ function SourceMemoriesPanel({ fact, onClose }: { fact: SelectedFact; onClose: (
 
       <div className="flex-1 overflow-y-auto p-4">
         <div className="flex items-center gap-2 mb-3">
-          <BookOpen className="w-3.5 h-3.5 text-zinc-500" />
-          <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Contributing memories</p>
+          <BookOpen className="w-3.5 h-3.5 text-ink-3" />
+          <p className="text-xs font-medium text-ink-3 ">The memories it came from</p>
         </div>
         {isLoading ? (
-          <div className="flex items-center gap-2 text-zinc-500 py-6 justify-center">
+          <div className="flex items-center gap-2 text-ink-3 py-6 justify-center">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span className="text-xs">Loading…</span>
           </div>
         ) : unique.length === 0 ? (
-          <p className="text-xs text-zinc-600 text-center py-6">No source memories tracked for this fact.</p>
+          <p className="text-xs text-ink-3 text-center py-6">The memories it came from weren't noted.</p>
         ) : (
           <>
             <div className="space-y-2">
               {unique.map(({ event }) => (
-                <div key={event.event_id} className="rounded-lg border border-zinc-700/50 bg-zinc-800/40 p-3 group">
-                  <p className="text-xs text-zinc-300 line-clamp-3 leading-relaxed">{event.raw_text}</p>
+                <div key={event.event_id} className="rounded-lg border border-line bg-sunk p-3 group">
+                  <p className="text-xs text-ink-3 line-clamp-3 leading-relaxed">{event.raw_text}</p>
                   <div className="flex items-center justify-between mt-2">
-                    <span className="text-xs text-zinc-600">{new Date(event.created_at).toLocaleDateString()}</span>
+                    <span className="text-xs text-ink-3">{new Date(event.created_at).toLocaleDateString()}</span>
                     <Link
                       href={`/dashboard/memories/${event.event_id}`}
-                      className="flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300 transition-colors opacity-0 group-hover:opacity-100"
+                      className="flex items-center gap-1 text-xs text-accent-ink hover:text-accent-ink"
                     >
                       View <ExternalLink className="w-3 h-3" />
                     </Link>
@@ -374,7 +378,7 @@ function SourceMemoriesPanel({ fact, onClose }: { fact: SelectedFact; onClose: (
               ))}
             </div>
             {skipped > 0 && (
-              <p className="text-xs text-zinc-600 text-center mt-3">
+              <p className="text-xs text-ink-3 text-center mt-3">
                 +{skipped} duplicate{skipped !== 1 ? "s" : ""} hidden
               </p>
             )}
@@ -389,7 +393,8 @@ function SourceMemoriesPanel({ fact, onClose }: { fact: SelectedFact; onClose: (
 export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
   const { data, isLoading, isError } = useFactGraph();
   const [selectedFact, setSelectedFact] = useState<SelectedFact | null>(null);
-  const [is3D, setIs3D] = useState(true);
+  const [can3D] = useState(canDraw3D);
+  const [is3D, setIs3D] = useState(can3D);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<any>(null);
   const [graphDims, setGraphDims] = useState({ width: 0, height: 0 });
@@ -491,23 +496,23 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
         // Outer glow ring
         ctx.beginPath();
         ctx.arc(nx, ny, r + 5 * s, 0, 2 * Math.PI);
-        ctx.strokeStyle = "#7c3aed44";
+        ctx.strokeStyle = "#ff993344";
         ctx.lineWidth = 3 * s;
         ctx.stroke();
         // Radial gradient fill — bright highlight upper-left → deep purple edge
         const grad = ctx.createRadialGradient(nx - r * 0.35, ny - r * 0.35, r * 0.05, nx, ny, r);
-        grad.addColorStop(0, "#c4b5fd");
-        grad.addColorStop(0.45, "#7c3aed");
-        grad.addColorStop(1, "#1e1533");
+        grad.addColorStop(0, "#ffd9a3");
+        grad.addColorStop(0.45, "#e67300");
+        grad.addColorStop(1, "#43200a");
         ctx.beginPath();
         ctx.arc(nx, ny, r, 0, 2 * Math.PI);
         ctx.fillStyle = grad;
-        ctx.shadowColor = "#7c3aed";
+        ctx.shadowColor = "#ff9933";
         ctx.shadowBlur = 18 * s;
         ctx.fill();
         ctx.shadowBlur = 0;
         // Inner border ring
-        ctx.strokeStyle = "#a78bfa";
+        ctx.strokeStyle = "#ffb877";
         ctx.lineWidth = 1.5 * s;
         ctx.stroke();
         // Specular highlight
@@ -515,8 +520,8 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
         ctx.arc(nx - r * 0.28, ny - r * 0.28, r * 0.22, 0, 2 * Math.PI);
         ctx.fillStyle = "rgba(255,255,255,0.25)";
         ctx.fill();
-        ctx.fillStyle = "#f5f3ff";
-        ctx.font = `bold ${13 * s}px system-ui, sans-serif`;
+        ctx.fillStyle = "#fffef9";
+        ctx.font = `bold ${13 * s}px Mulish, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("You", nx, ny);
@@ -536,7 +541,7 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
         const grad = ctx.createRadialGradient(nx - r * 0.3, ny - r * 0.3, r * 0.05, nx, ny, r);
         grad.addColorStop(0, style.border + "cc");
         grad.addColorStop(0.5, style.bg);
-        grad.addColorStop(1, "#09090b");
+        grad.addColorStop(1, "#12162b");
         ctx.beginPath();
         ctx.arc(nx, ny, r, 0, 2 * Math.PI);
         ctx.fillStyle = grad;
@@ -553,10 +558,10 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
         ctx.fillStyle = "rgba(255,255,255,0.15)";
         ctx.fill();
         ctx.fillStyle = style.text;
-        ctx.font = `bold ${10 * s}px system-ui, sans-serif`;
+        ctx.font = `bold ${10 * s}px Mulish, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText((node.label ?? "").toUpperCase(), nx, ny);
+        ctx.fillText((node.label ?? ""), nx, ny);
         return;
       }
 
@@ -640,14 +645,14 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
 
       const keyLabel = (node.key ?? "").replace(/_/g, " ").toUpperCase();
       ctx.fillStyle = style.text + "cc";
-      ctx.font = `${10 * s}px system-ui, sans-serif`;
+      ctx.font = `${10 * s}px Mulish, system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(keyLabel, nx, ny - orbR - 13 * s);
 
       const label = (node.label?.length ?? 0) > 22 ? node.label!.slice(0, 20) + "…" : (node.label ?? "");
       ctx.fillStyle = style.text;
-      ctx.font = `bold ${13 * s}px system-ui, sans-serif`;
+      ctx.font = `bold ${13 * s}px Mulish, system-ui, sans-serif`;
       ctx.fillText(label, nx, ny - orbR - 2 * s);
     },
     [],
@@ -791,17 +796,17 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
   // ── Early returns ────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-zinc-500 py-12 justify-center">
+      <div className="flex items-center gap-2 text-ink-3 py-12 justify-center">
         <Loader2 className="w-5 h-5 animate-spin" />
-        <span className="text-sm">Loading fact graph…</span>
+        <span className="text-sm">Loading…</span>
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="card border-rose-500/30 bg-rose-500/5 text-center py-8">
-        <p className="text-rose-400 text-sm">Failed to load fact graph.</p>
+      <div className="card border-clay bg-clay-soft text-center py-8">
+        <p className="text-clay text-sm">What is known about you couldn't be read.</p>
       </div>
     );
   }
@@ -809,22 +814,21 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
   if (!data || data.nodes.length <= 1) {
     return (
       <div className="card text-center py-12">
-        <Network className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
-        <p className="text-zinc-400 text-sm font-medium">No fact graph yet.</p>
-        <p className="text-zinc-600 text-xs mt-1">
-          Facts are extracted as memories are ingested and consolidated.
+        <Network className="w-10 h-10 text-ink-3 mx-auto mb-3" />
+        <p className="text-ink-3 text-sm font-medium">No facts yet</p>
+        <p className="text-ink-3 text-xs mt-1">
+          They are found in your memories as they are kept.
         </p>
       </div>
     );
   }
 
   const factCount = data.nodes.filter((n) => n.node_type === "fact").length;
-  const linkCount = data.edges.length;
 
   return (
     <div
       ref={containerRef}
-      className="relative overflow-hidden bg-zinc-950"
+      className="relative overflow-hidden bg-paper"
       style={{ height: "100%" }}
     >
       {is3D ? (
@@ -854,56 +858,38 @@ export function IdentityFactGraph({ onClose }: { onClose?: () => void }) {
         </div>
       )}
 
-      <Legend />
-
-      {/* Back button */}
-      {onClose && (
-        <button
-          onClick={onClose}
-          className="absolute top-3 left-3 z-10 flex items-center gap-1.5 text-xs px-2.5 py-1.5
-                     bg-zinc-900/80 border border-zinc-700/50 rounded-lg text-zinc-400
-                     hover:text-zinc-200 backdrop-blur-sm transition-colors"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          Back
-        </button>
-      )}
+      <Legend shown={new Set(data.nodes.map((n) => n.category ?? ""))} />
 
       {/* Top-right controls */}
       <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-        {selectedFact === null && (
-          <span className="text-xs text-zinc-500 bg-zinc-900/80 border border-zinc-700/50
-                           rounded-lg px-2 py-1 backdrop-blur-sm">
-            Click a fact to see source memories
-          </span>
-        )}
-        <span className="text-xs text-zinc-500 bg-zinc-900/80 border border-zinc-700/50
-                         rounded-lg px-2 py-1 backdrop-blur-sm">
-          {factCount} fact{factCount !== 1 ? "s" : ""} · {linkCount} link{linkCount !== 1 ? "s" : ""}
+        <span className="text-xs text-ink-3 bg-sheet border border-line rounded-lg px-2 py-1 backdrop-blur-sm">
+          {factCount} fact{factCount !== 1 ? "s" : ""}
         </span>
         {/* 2D / 3D toggle */}
-        <div className="flex items-center bg-zinc-900/80 border border-zinc-700/50 rounded-lg overflow-hidden backdrop-blur-sm">
-          <button
-            onClick={() => setIs3D(false)}
-            className={`px-2.5 py-1 text-xs font-medium transition-colors ${
-              !is3D
-                ? "bg-violet-600 text-white"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            2D
-          </button>
-          <button
-            onClick={() => setIs3D(true)}
-            className={`px-2.5 py-1 text-xs font-medium transition-colors ${
-              is3D
-                ? "bg-violet-600 text-white"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            3D
-          </button>
-        </div>
+        {can3D && (
+          <div className="flex items-center bg-sheet border border-line rounded-lg overflow-hidden backdrop-blur-sm">
+            <button
+              onClick={() => setIs3D(false)}
+              className={`px-2.5 py-1 text-xs font-medium transition-colors ${
+                !is3D
+                  ? "bg-accent text-on-accent"
+                  : "text-ink-3 hover:text-ink"
+              }`}
+            >
+              2D
+            </button>
+            <button
+              onClick={() => setIs3D(true)}
+              className={`px-2.5 py-1 text-xs font-medium transition-colors ${
+                is3D
+                  ? "bg-accent text-on-accent"
+                  : "text-ink-3 hover:text-ink"
+              }`}
+            >
+              3D
+            </button>
+          </div>
+        )}
       </div>
 
       {selectedFact && (

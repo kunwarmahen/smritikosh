@@ -3,23 +3,20 @@ import { useEffect, useState } from "react";
 
 const KEY = "smriti-theme";
 
+/** Light or dark: what was chosen here, or else the computer's own. */
 export function useTheme() {
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(KEY);
-    const isDark = stored !== "light";
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
+    const chosen = document.documentElement.dataset.theme;
+    setDark(chosen ? chosen === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches);
   }, []);
 
   const toggle = () => {
-    setDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle("dark", next);
-      localStorage.setItem(KEY, next ? "dark" : "light");
-      return next;
-    });
+    const next = dark ? "light" : "dark";
+    setDark(!dark);
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem(KEY, next);
   };
 
   return { dark, toggle };

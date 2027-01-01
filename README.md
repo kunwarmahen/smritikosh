@@ -531,7 +531,7 @@ Open **http://localhost:3000** in your browser. You should see the Smritikosh lo
 
 ### Step 10 — Create a regular user for testing
 
-From the dashboard, go to **Admin → Users → New user** and create a test account (e.g. `alice`, role: `user`).
+From the dashboard, go to **Everyone**, then **New person**, and create a test account (e.g. `alice`, role: `user`).
 
 Or via the API:
 
@@ -1293,20 +1293,21 @@ sdk-node/                    # TypeScript / Node.js SDK
 
 ui/                          # Next.js 15 dashboard (App Router)
 ├── auth.ts                  # NextAuth v5 config (CredentialsProvider → /auth/token)
-├── src/middleware.ts         # Route protection: auth → /dashboard, admin → /admin (the tab icon passes signed out)
+├── src/middleware.ts         # Route protection: auth → /dashboard, admin → /admin (the icons and the house's menu pass signed out)
 ├── next.config.ts
-├── tailwind.config.ts       # class-based dark mode; theme toggle reads/writes localStorage
+├── tailwind.config.ts       # the house's colours by name (from house.css)
 ├── src/
 │   ├── app/
-│   │   ├── icon.svg         # The tab's icon: a chest (kosh) for memories, in the dashboard's violet
+│   │   ├── icon.svg         # The tab's icon: a bookmark hung from the line
+│   │   ├── house/           # house.css and the fonts, the same files as every program's (Samay's are the source)
+│   │   ├── base.css, globals.css  # Tailwind's base; the pieces these pages are made of
 │   │   ├── (auth)/login/    # Sign-in page with error handling
 │   │   ├── (dashboard)/dashboard/
 │   │   │   ├── page.tsx            # Redirect → /dashboard/memories
 │   │   │   ├── memories/           # Memory timeline list (+ Add Memory + Upload buttons)
 │   │   │   │   └── [id]/           # Memory detail: importance card + narrative graph
 │   │   │   ├── review/             # Auto-extracted memory review queue (approve / remove)
-│   │   │   ├── search/             # Hybrid search with score breakdown
-│   │   │   ├── identity/           # Identity profile + React Flow fact graph toggle
+│   │   │   ├── identity/           # About you: profile, guesses, and the same as a map
 │   │   │   ├── clusters/           # Events grouped by topic cluster
 │   │   │   ├── audit/              # Personal audit timeline + stats
 │   │   │   ├── procedures/         # Procedural rules CRUD
@@ -1323,29 +1324,27 @@ ui/                          # Next.js 15 dashboard (App Router)
 │   │       └── audit/              # Global audit log (all users)
 │   ├── components/
 │   │   ├── layout/
-│   │   │   ├── UserShell.tsx       # Dashboard shell: collapsible sidebar, theme toggle, mobile drawer
-│   │   │   └── AdminShell.tsx      # Admin shell: fixed sidebar, theme toggle
+│   │   │   ├── Shell.tsx           # Every signed-in page's frame: the name, the tabs, light or dark
+│   │   │   └── Rail.tsx            # The place public/house.js draws the house's menu in
 │   │   ├── memory/
-│   │   │   ├── MemoryTimeline.tsx  # Event list with importance badges + Add Memory + Upload buttons
-│   │   │   ├── MemoryCard.tsx      # Memory card with source badge
-│   │   │   ├── MemoryGraphView.tsx # React Flow: narrative links (caused/preceded/…)
-│   │   │   ├── SourceBadge.tsx     # Reusable source-type badge (13 types, icon + colour)
+│   │   │   ├── MemoryTimeline.tsx  # The list, the search, Add a memory and From a file
+│   │   │   ├── MemoryCard.tsx      # One memory; its mark is as long as it matters
+│   │   │   ├── MemoryGraphView.tsx # What one memory led to (caused/came before/…)
+│   │   │   ├── SourceBadge.tsx     # Where a memory came from, in words (13 kinds)
 │   │   │   ├── AddMemoryForm.tsx   # Modal: manual fact entry → POST /memory/fact
 │   │   │   └── UploadMediaForm.tsx # Multi-step upload modal (voice / document / image / meeting);
 │   │   │                           #   upload → processing → review → success/nothing_found
 │   │   ├── identity/
-│   │   │   ├── IdentityProfile.tsx # Dimension grid + confidence bars + beliefs
-│   │   │   └── IdentityFactGraph.tsx # React Flow: radial fact knowledge graph
-│   │   ├── search/SearchPanel.tsx
+│   │   │   ├── IdentityProfile.tsx # What it knows, and what it guesses
+│   │   │   └── IdentityFactGraph.tsx # The map of facts, 3D or flat
 │   │   ├── audit/
 │   │   │   ├── AuditTimeline.tsx   # Filterable audit log with payload expand
-│   │   │   └── AuditStatsBar.tsx   # Event-type count cards
+│   │   │   └── AuditStatsBar.tsx   # How often each thing happened
 │   │   ├── procedures/
 │   │   │   ├── ProcedureTable.tsx
 │   │   │   └── NewProcedureDrawer.tsx
 │   │   └── admin/
-│   │       ├── UserTable.tsx       # Paginated table, inline active toggle
-│   │       ├── NewUserDrawer.tsx   # Create user modal
+│   │       ├── UserTable.tsx       # The people, and the New person dialog
 │   │       ├── JobTriggerPanel.tsx # Trigger jobs by user ID
 │   │       └── HealthPanel.tsx
 │   ├── hooks/
@@ -1353,7 +1352,7 @@ ui/                          # Next.js 15 dashboard (App Router)
 │   │   ├── useFactGraph.ts         # useFactGraph
 │   │   ├── useAdmin.ts             # useAdminUsers, useAdminUser, useAdminPatchUser
 │   │   ├── useProcedures.ts        # CRUD hooks for procedural rules
-│   │   └── useTheme.ts             # Dark/light toggle; syncs document class + localStorage
+│   │   └── useTheme.ts             # Light or dark: yours, else the computer's
 │   ├── lib/api-client.ts           # Typed API client (wraps fetch with auth token)
 │   └── types/index.ts              # Shared TypeScript types (MemoryEvent, FactGraph, …)
 └── package.json
@@ -1870,21 +1869,22 @@ builds it and `sarathi up` starts it.
 | Route | Role | Description |
 |---|---|---|
 | `/login` | All | Sign in with username + password |
-| `/dashboard/memories` | User | Memory timeline — search, feedback, delete; **+ Add Memory** button opens manual entry form |
-| `/dashboard/memories/[id]` | User | Narrative link graph + audit lineage for one event |
-| `/dashboard/review` | User | Review queue for auto-extracted memories — approve or remove, filterable by source type |
-| `/dashboard/identity` | User | Identity model: summary, dimensions, inferred beliefs, fact graph |
-| `/dashboard/clusters` | User | Memories grouped by topic cluster |
-| `/dashboard/audit` | User | Personal audit trail with event-type filter |
-| `/dashboard/procedures` | User | Procedural rules — create, toggle, delete |
-| `/admin/health` | Admin | Live status of all backend services |
-| `/admin/jobs` | Admin | Manually trigger pipeline jobs (consolidate / prune / cluster / mine) for any user |
-| `/admin/audit` | Admin | System-wide audit log |
-| `/admin/users` | Admin | Paginated user list — create, activate/deactivate, change role; below it, **In the agent's prompt** for everyone |
-| `/admin/users/[userId]` | Admin | Per-user detail, role toggle, **In the agent's prompt** (facts, beliefs, memories, what keeps a memory), memory wipe |
-| `/dashboard/settings/api-keys` | User | Generate and revoke long-lived API keys |
-| `/dashboard/settings/sharing` | User | Cross-app sharing grants — give one app read access to facts learned in another, per category; revoke anytime, revoked grants kept for history |
-| `/dashboard/settings/voice-enrollment` | User | Record a 30-second voice sample for speaker diarization; waveform visualiser, re-record, delete enrollment |
+| `/dashboard/memories` | User | **Memories**: search, feedback, delete; **Add a memory** and **From a file** |
+| `/dashboard/memories/[id]` | User | One memory: what it led to, and what happened to it |
+| `/dashboard/review` | User | **To check**: memories kept without your asking, and two answers to one thing |
+| `/dashboard/identity` | User | **About you**: summary, what it knows, what it guesses, and a map of the facts |
+| `/dashboard/clusters` | User | **Topics**: memories about the same thing together |
+| `/dashboard/audit` | User | **What happened**: the audit trail, with a filter |
+| `/dashboard/procedures` | User | **Standing instructions**: create, turn on or off, delete |
+| `/admin/health` | Admin | **Health**: live status of all backend services |
+| `/admin/jobs` | Admin | **Upkeep**: start a pipeline job (consolidate / prune / cluster / mine) for any user |
+| `/admin/audit` | Admin | **What happened** to one person's memory (`?user=`) |
+| `/admin/users` | Admin | **People**: create, activate/deactivate, change role; below it, **What agents are told** for everyone |
+| `/admin/users/[userId]` | Admin | Per-user detail, role toggle, **What agents are told** (facts, beliefs, memories, what keeps a memory), memory wipe |
+| `/dashboard/settings/api-keys` | User | **Keys**: make and delete long-lived API keys |
+| `/dashboard/settings/sharing` | User | **Sharing**: give one app read access to facts learned in another, per category; revoke anytime, revoked grants kept for history |
+| `/dashboard/settings/voice-enrollment` | User | **Your voice**: record a 30-second sample for telling speakers apart, again, or delete it |
+| `/dashboard/settings/password` | User | **Password**: change your own |
 
 ### Authentication
 
@@ -1894,71 +1894,71 @@ The UI uses **NextAuth.js v5** with a Credentials provider that exchanges a user
 - Admin users also have access to `/admin/**`
 - Middleware redirects unauthenticated requests to `/login`
 
-### Dark / light theme
+### Look and menu
 
-A **theme toggle button** in the shell header switches between dark and light mode. The preference is persisted to `localStorage` and survives page reloads. Smritikosh uses Tailwind's `class` dark-mode strategy — every page respects the toggle immediately without a page refresh.
+The dashboard looks like the other programs of the house: the same
+`house.css`, fonts and `house.js`, byte for byte (Samay's are the source,
+so change them there first). Opened from Sarathi's page it has the house's
+menu down the side, or along the bottom on a phone. Opened by itself it
+has none. Sarathi hands over its own address and the menu's words in the
+link, never a key.
 
-### Mobile navigation
+It is light or dark as your computer is, until you press **Dark** or
+**Light** at the top; that is kept in the browser.
 
-On small screens the left sidebar is hidden by default. A **hamburger button** in the top navigation bar opens the sidebar as a modal drawer (Headless UI `Dialog`). On desktop the sidebar behaves as it always did — no layout changes.
+### Map of facts (About you)
 
-### Fact graph (Identity page)
-
-The Identity page includes an interactive **3D force-directed graph** (powered by `react-force-graph-3d`) visualising the Neo4j fact graph, with a toggle to switch to a 2D layout:
+**See it as a map**, on **About you**, shows an interactive **3D force-directed graph** (powered by `react-force-graph-3d`) visualising the Neo4j fact graph, with a switch to a 2D layout (2D only, where the browser can't draw 3D):
 
 - The logged-in user appears as the central orb
 - Facts are grouped radially by category — 23 categories spanning identity, location, role, skill, education, project, goal, interest, hobby, habit, preference, personality, relationship, pet, health, diet, belief, value, religion, finance, lifestyle, event, and tool
 - Each category has its own colour; a legend is shown in the bottom-left corner
 - A node shows only the first 20 or so characters of its fact; hovering over it shows the whole fact (2D and 3D)
 - Clicking a fact node opens a side panel with the **whole fact** at the top and the **contributing memories** below it: the specific events that caused that fact to be extracted
-- The sidebar is collapsed by default; click the expand handle to open it
 
-### Source badges
+### Where a memory came from
 
-Every memory card in the timeline and review queue displays a **source badge** showing how the memory entered the system. Badges are colour-coded by provenance:
+Every memory says how it got here:
 
-| Badge | Colour | `source_type` |
-|---|---|---|
-| API | zinc | `api_explicit` |
-| Manual | blue | `ui_manual` |
-| Distilled | amber | `passive_distillation` |
-| Streaming | orange | `passive_streaming` |
-| Triggered | yellow | `trigger_word` |
-| SDK | sky | `sdk_middleware` |
-| Webhook | indigo | `webhook_ingest` |
-| Tool | purple | `tool_use` |
-| Synthesized | teal | `cross_system` |
-| Voice Note | rose | `media_voice` |
-| Document | slate | `media_document` |
-| Image | cyan | `media_image` |
+| Shown as | `source_type` |
+|---|---|
+| Told by a program | `api_explicit` |
+| Added here | `ui_manual` |
+| Picked up from a chat | `passive_distillation` |
+| Picked up as you talked | `passive_streaming` |
+| You said to remember it | `trigger_word` |
+| From an app | `sdk_middleware` |
+| Sent by a service | `webhook_ingest` |
+| From a tool | `tool_use` |
+| Put together from others | `cross_system` |
+| Voice note | `media_voice` |
+| Recording | `media_audio` |
+| Document | `media_document` |
+| Picture | `media_image` |
 
-`api_explicit` is the default and shows no badge (to avoid visual noise for the common case). All other sources display an icon + label.
+### Add a memory
 
-### Add Memory form
+**Add a memory**, beside the search, keeps a fact you type. Fields: its kind (all 23 fact categories), what it's about (the key), what is true (the value), and anything else. The fact is stored via `POST /memory/fact` with `source_type="ui_manual"` and confidence 1.0, and the identity graph + fact graph refresh automatically.
 
-The **+ button** in the memory timeline toolbar opens a modal for manually recording a structured fact. Fields: category (all 23 fact categories), key, value, optional note. The fact is stored via `POST /memory/fact` with `source_type="ui_manual"` and confidence 1.0, and the identity graph + fact graph refresh automatically.
+### To check (`/dashboard/review`)
 
-### Review page (`/dashboard/review`)
+What was kept without your asking (every source but `api_explicit` and
+`ui_manual`) comes here:
 
-Auto-extracted memories (source types other than `api_explicit` and `ui_manual`) surface here for human review before they influence the knowledge graph. Features:
+- **Two answers to one thing**, at the top, when something newly heard
+  disagrees with a known fact. Press **This one** under the right one, or
+  **Neither, I'll write it**. What you write is kept with the higher
+  confidence of the two.
+- **Picked up by itself**: press **That's right**, or **Delete** to remove
+  the memory. Filter by where it came from.
 
-- **Fact conflicts section** — at the top of the page, a collapsible panel lists unresolved fact contradictions. Each card shows the current vs. candidate value side-by-side. Three resolution options:
-  - **Keep current** — dismiss the candidate; existing fact unchanged.
-  - **Use candidate** — overwrite the fact with the new candidate value.
-  - **Merge** — opens an inline text area; type the canonical merged value and click "Save merged". The merged value is written with confidence = max(existing, candidate).
-- Filterable by source type; counts shown per filter chip
-- **Approve** (thumbs-up feedback) marks a memory as verified without deleting it
-- **Remove** (trash) deletes the event entirely
-- Approved items fade out of the queue immediately
-- Empty state when nothing is pending review
-
-### Memory graph (Memory detail page)
+### What one memory led to
 
 Each memory event has a dedicated narrative-links graph at `/dashboard/memories/[id]`:
 
 - Nodes are rendered as orbs using `react-force-graph-2d`
 - The focal event is centred; predecessor and successor events radiate outward
-- `RELATED_TO` edges are shown in gold; other narrative links use type-coded colours (rose=caused, amber=preceded, violet=related, cyan=contradicts)
+- Each kind of link has its colour, named in the corner: caused, came before, related, goes against
 - Clicking any node navigates to that event's own graph
 
 ---
@@ -2690,7 +2690,7 @@ Returns the updated user object. Returns `422` if `role` is not `"user"` or `"ad
 
 ### `GET /admin/memory-view/{user_id}` and `PUT /admin/memory-view/{user_id}`
 
-What a client's prompt is given about a user (`POST /memory/profile`), and what keeps a memory from ageing. `user_id` `*` is everyone's default. The dashboard sets the same thing under **Admin → Users** (everyone, below the list) and on each user's page (**In the agent's prompt**).
+What a client's prompt is given about a user (`POST /memory/profile`), and what keeps a memory from ageing. `user_id` `*` is everyone's default. The dashboard sets the same thing under **Everyone**, **People** (everyone, below the list) and on each person's page (**What agents are told**).
 
 | Field | Values | What it decides |
 |---|---|---|
@@ -3228,14 +3228,14 @@ Notes worth knowing:
 
 ### Source badges
 
-Media facts appear in the dashboard with source badges:
+Media facts say where they came from in the dashboard:
 
-| source_type | Badge | Color | Icon |
-|---|---|---|---|
-| `media_voice` | 🎙 Voice Note | Rose | Microphone |
-| `media_document` | 📄 Document | Slate | Document |
-| `media_image` | 🖼 Image | Cyan | Image |
-| `media_audio` | 🎧 Meeting | Pink | Headphones |
+| source_type | Shown as |
+|---|---|
+| `media_voice` | Voice note |
+| `media_document` | Document |
+| `media_image` | Picture |
+| `media_audio` | Recording |
 
 ---
 
@@ -3267,7 +3267,7 @@ Meeting recording (MP3, WAV, M4A, WebM, MP4)
 
 ### Voice enrollment
 
-Enroll once from the dashboard (Settings → Voice) or via API:
+Enroll once from the dashboard (**Settings**, **Your voice**) or via API:
 
 ```bash
 # Upload a 30-second voice sample
@@ -3456,9 +3456,9 @@ Wraps a fake OpenAI-style client with `SmritikoshMiddleware` — no real API key
 
 All memory source types are surfaced in the dashboard UI:
 
-- **Source badges** — every memory card shows a colour-coded badge (amber = Distilled, sky = SDK, blue = Manual, etc.). `api_explicit` shows no badge to avoid noise.
-- **Review queue** (`/dashboard/review`) — auto-extracted memories appear here for human review. Approve (thumbs-up) or remove (trash) each one; filter by source type.
-- **Add Memory form** — the `+` button in the memory timeline opens a modal to manually record a structured fact (category → key → value). Stored as `ui_manual` with confidence 1.0; the identity graph refreshes automatically.
+- **Where it came from** is on every memory, in words ("Picked up from a chat").
+- **To check** (`/dashboard/review`) has the memories kept without your asking. Press **That's right** or **Delete**; filter by where they came from.
+- **Add a memory** (on **Memories**) keeps a fact you type: its kind, what it's about, and what is true. Stored as `ui_manual` with confidence 1.0; the identity graph refreshes automatically.
 
 ---
 
@@ -3883,7 +3883,7 @@ Every API endpoint (except `/auth/token`, `/auth/register`, and `/health`) requi
 
 ### Generating an API key
 
-**Via the dashboard** (recommended): sign in → **API Keys** in the left sidebar → **New key** → copy the key immediately (shown once only).
+**Via the dashboard** (recommended): sign in, then **Settings**, **Keys**, **New key**; copy the key immediately (shown once only).
 
 **Via the API:**
 
@@ -4060,7 +4060,7 @@ docs_client  = SmritikoshClient(base_url="...", app_id="docs-app")
 curl -X POST /context -d '{"user_id": "alice", "query": "...", "app_ids": ["chat-app", "docs-app"]}'
 ```
 
-Generate API keys scoped to specific app namespaces from the dashboard under **Settings → API Keys**.
+Generate API keys scoped to specific app namespaces from the dashboard under **Settings**, **Keys**.
 
 To *selectively* share across namespaces without widening token scope, use the consent layer
 instead — see [Consents API (cross-app sharing)](#consents-api-cross-app-sharing). A user grants

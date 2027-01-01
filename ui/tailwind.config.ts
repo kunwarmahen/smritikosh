@@ -1,48 +1,27 @@
 import type { Config } from "tailwindcss";
 
+// The house's colours (src/app/house/house.css), by what they are for.
+// Light and dark are the same names, so nothing here needs a dark: twin.
+const token = (name: string) => `var(--${name})`;
+
 const config: Config = {
-  darkMode: "class",
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        // Smritikosh brand palette — violet for memory/neural theme
-        brand: {
-          50:  "#f5f3ff",
-          100: "#ede9fe",
-          200: "#ddd6fe",
-          300: "#c4b5fd",
-          400: "#a78bfa",
-          500: "#8b5cf6",
-          600: "#7c3aed",
-          700: "#6d28d9",
-          800: "#5b21b6",
-          900: "#4c1d95",
-          950: "#2e1065",
-        },
+        paper: token("paper"), sheet: token("sheet"), sunk: token("sunk"), line: token("line"),
+        ink: { DEFAULT: token("ink"), 2: token("ink-2"), 3: token("ink-3") },
+        accent: { DEFAULT: token("accent"), ink: token("accent-ink"), soft: token("accent-soft") },
+        "on-accent": token("on-accent"),
+        haldi: { DEFAULT: token("haldi"), soft: token("haldi-soft") },
+        clay: { DEFAULT: token("clay"), soft: token("clay-soft") },
+        ok: token("ok"), scrim: token("scrim"),
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["JetBrains Mono", "Fira Code", "monospace"],
+        sans: token("sans"), mono: token("mono"), title: token("title"),
       },
-      animation: {
-        "fade-in": "fadeIn 0.2s ease-in-out",
-        "slide-in": "slideIn 0.2s ease-out",
-        "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-      },
-      keyframes: {
-        fadeIn: {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
-        slideIn: {
-          "0%": { transform: "translateY(-8px)", opacity: "0" },
-          "100%": { transform: "translateY(0)", opacity: "1" },
-        },
+      fontSize: {
+        xs: ["14.5px", "1.45"], sm: ["16px", "1.55"], base: ["16px", "1.55"], lg: ["18px", "1.5"],
       },
     },
   },

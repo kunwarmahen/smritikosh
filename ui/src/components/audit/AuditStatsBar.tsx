@@ -1,47 +1,28 @@
 "use client";
 
 import { useAuditStats } from "@/hooks/useAudit";
-import { Loader2 } from "lucide-react";
-import { EVENT_TYPE_LABELS, EVENT_TYPE_COLORS } from "@/types";
+import { EVENT_TYPE_LABELS } from "@/types";
 
-export function AuditStatsBar() {
-  const { data, isLoading } = useAuditStats();
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center gap-2 text-zinc-500 py-4">
-        <Loader2 className="w-4 h-4 animate-spin" />
-        <span className="text-sm">Loading stats…</span>
-      </div>
-    );
-  }
-
-  if (!data || Object.keys(data).length === 0) return null;
-
-  const total = Object.values(data).reduce((a, b) => a + b, 0);
+/** How often each thing happened, longest line first. */
+export function AuditStatsBar({ userId }: { userId?: string }) {
+  const { data } = useAuditStats(userId);
+  const rows = Object.entries(data ?? {}).sort(([, a], [, b]) => b - a);
+  if (!rows.length) return null;
+  const most = rows[0][1] || 1;
 
   return (
-    <div className="card mb-6">
-      <p className="text-xs font-medium text-zinc-500 mb-3 uppercase tracking-wide">
-        Event breakdown · {total.toLocaleString()} total
-      </p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {Object.entries(data)
-          .sort(([, a], [, b]) => b - a)
-          .map(([type, count]) => (
-            <div
-              key={type}
-              className="bg-zinc-100 dark:bg-zinc-800/50 rounded-lg px-3 py-2 border border-zinc-200 dark:border-zinc-700/50"
-            >
-              <p className={`text-xs font-medium truncate ${EVENT_TYPE_COLORS[type] ?? "text-zinc-400"}`}>
-                {EVENT_TYPE_LABELS[type] ?? type}
-              </p>
-              <p className="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mt-0.5">
-                {count.toLocaleString()}
-              </p>
-            </div>
-          ))}
-      </div>
-    </div>
+    <dl className="mb-8 grid gap-x-10 sm:grid-cols-2">
+      {rows.map(([type, count]) => (
+        <div key={type} className="py-1.5">
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-2">{EVENT_TYPE_LABELS[type] ?? type}</dt>
+            <dd className="m-0 font-bold tabular-nums">{count.toLocaleString()}</dd>
+          </div>
+          <div className="mt-1 h-[3px] bg-line">
+            <div className="h-full bg-accent" style={{ width: `${Math.max(1, (100 * count) / most)}%` }} />
+          </div>
+        </div>
+      ))}
+    </dl>
   );
 }

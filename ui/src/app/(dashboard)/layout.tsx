@@ -1,5 +1,5 @@
-import { UserShell } from "@/components/layout/UserShell";
+import { Shell } from "@/components/layout/Shell";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <UserShell>{children}</UserShell>;
+  return <Shell>{children}</Shell>;
 }

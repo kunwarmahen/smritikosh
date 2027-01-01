@@ -1,0 +1,145 @@
+/* The house's look, the same file in each program's page (Sarathi's notes/45):
+   Jyotir AI's colours, the fonts beside this file (nothing is fetched from
+   anywhere else), the line Hindi letters hang from carried across the page
+   (.word), and the house's menu (.rail, drawn by house.js). Light and dark
+   are the same tokens with swapped values. */
+@font-face { font-family: "Mulish"; font-weight: 400 700; font-display: swap;
+  src: url("fonts/mulish.woff2") format("woff2"); }
+@font-face { font-family: "Noto Hindi"; font-weight: 400 700; font-display: swap;
+  src: url("fonts/noto-hindi.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+@font-face { font-family: "Cormorant"; font-weight: 600 700; font-display: swap;
+  src: url("fonts/cormorant.woff2") format("woff2"); }
+/* only the letters of the views' own names */
+@font-face { font-family: "Tiro Titles"; font-weight: 400; font-display: swap;
+  src: url("fonts/tiro-titles.woff2") format("woff2"); }
+:root {
+  color-scheme: light;
+  --paper: #fffef9; --sheet: #ffffff; --sunk: #fdf3e2; --line: #e7dccb;
+  --ink: #2d3561; --ink-2: #565b78; --ink-3: #666b87;
+  --accent: #ff9933; --on-accent: #2a1500; --accent-ink: #a3500a; --accent-soft: #fbe9cd;
+  --rail: #f4e4c1; --rail-ink: #2d3561;
+  --haldi: #ffb347; --haldi-soft: #ffe6b5;
+  --clay: #b93325; --clay-soft: #fdeae6;
+  --ok: #2e7d32; --focus: #d9650a;
+  --sans: "Mulish", "Noto Hindi", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --title: "Cormorant", "Noto Hindi", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  --deva: "Tiro Titles", "Noto Hindi", "Noto Sans Devanagari", serif;
+  --gutter: 40px;
+}
+@media (max-width: 760px) { :root { --gutter: 18px; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #12162b; --sheet: #171c36; --sunk: #1c2140; --line: #333a63;
+    --ink: #eef0f8; --ink-2: #b6bcd8; --ink-3: #a3a9c6;
+    --accent: #ffa64d; --on-accent: #1a1f3a; --accent-ink: #ffb877; --accent-soft: #2f2c44;
+    --rail: #1a1f3a; --rail-ink: #f4e4c1;
+    --haldi: #ffb347; --haldi-soft: #43300f;
+    --clay: #ff8577; --clay-soft: #331a1c;
+    --ok: #5ecb8a; --focus: #ffc890;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12162b; --sheet: #171c36; --sunk: #1c2140; --line: #333a63;
+  --ink: #eef0f8; --ink-2: #b6bcd8; --ink-3: #a3a9c6;
+  --accent: #ffa64d; --on-accent: #1a1f3a; --accent-ink: #ffb877; --accent-soft: #2f2c44;
+  --rail: #1a1f3a; --rail-ink: #f4e4c1;
+  --haldi: #ffb347; --haldi-soft: #43300f;
+  --clay: #ff8577; --clay-soft: #331a1c;
+  --ok: #5ecb8a; --focus: #ffc890;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.5 var(--sans);
+}
+code, .mono { font-family: var(--mono); font-size: .9em; }
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.2; }
+a { color: var(--accent-ink); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* a view's name in Hindi: its own head line (the font's, 0.54 to 0.615em above
+   the baseline at every size) carried on to both edges of the page */
+.word {
+  display: block; overflow: hidden; white-space: nowrap; color: #e67300;
+  font: 400 76px/1.3 var(--deva); margin: 0 calc(-1 * var(--gutter));
+}
+.word::before, .word::after {
+  content: ""; display: inline-block; height: .072em; vertical-align: .541em; background: currentColor;
+}
+.word::before { width: var(--gutter); }
+.word::after { width: 400vw; margin-left: -.03em; }
+
+.app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+.pane { flex: 1; min-width: 0; overflow: hidden auto; position: relative; }
+.view { padding: 14px var(--gutter) 48px; max-width: 1240px; }
+.hidden { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: -6px 0 24px; }
+.section-head h1 { font: 700 42px/1.1 var(--title); }
+h1, h2, h3 { font-variant-numeric: lining-nums !important; }
+.lede { margin: 0; flex: 1 1 280px; color: var(--ink-2); max-width: 70ch; }
+h2 { font: 700 27px/1.15 var(--title); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+.btn { min-height: 40px; padding: 4px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;
+  border: 1.5px solid var(--accent-ink); background: none; color: var(--accent-ink); }
+.btn:hover { background: var(--accent-soft); }
+.btn.main { border: 0; background: var(--accent); color: var(--on-accent); }
+.btn.main:hover { filter: brightness(1.08); }
+.btn.link { border: 0; background: none; padding: 4px 8px; min-height: 36px; }
+.btn.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn.danger { color: var(--clay); border-color: var(--clay); }
+.btn.danger:hover { background: var(--clay-soft); }
+.btn[disabled] { opacity: .55; cursor: progress; }
+
+.note { padding: 12px 16px; border-radius: 10px; margin: 0 0 18px; background: var(--sunk); color: var(--ink-2); }
+.note.bad { background: var(--clay-soft); color: var(--clay); }
+.meta { color: var(--ink-3); font-size: 14.5px; }
+
+/* -- a page's own views, one shown at a time --------------------------------- */
+.tabs { display: flex; gap: 4px 26px; margin: 0 0 26px; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 2px solid var(--line); }
+.tabs button { flex: none; min-height: 44px; padding: 4px 2px; border: 0; background: none; cursor: pointer;
+  font-weight: 600; color: var(--ink-2); border-bottom: 4px solid transparent; }
+.tabs button:hover { color: var(--ink); }
+.tabs button:focus-visible { outline-offset: -3px; }
+.tabs button[aria-selected="true"] { color: var(--accent-ink); border-bottom-color: var(--accent); }
+
+/* -- the house's menu ------------------------------------------------------ */
+.rail[hidden] { display: none; }
+.rail svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.rail {
+  width: 92px; flex: none; background: var(--rail); color: var(--rail-ink); padding: 12px 6px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; z-index: 20;
+}
+.rail > a, .rail-programs a {
+  display: grid; justify-items: center; gap: 3px; width: 80px; flex: none; padding: 7px 2px 5px;
+  border-radius: 10px; color: inherit; font-size: 13.5px; line-height: 1.2; text-decoration: none; position: relative;
+}
+.rail > a:hover, .rail-programs a:hover { background: rgba(255, 153, 51, .22); }
+.rail a[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.rail :focus-visible { outline-offset: -3px; }
+.rail-programs { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: 10px;
+  display: flex; flex-direction: column; gap: 2px; }
+.rail-programs img { display: block; }
+@media (max-width: 760px) {
+  .app { flex-direction: column; }
+  .pane { flex: 1; min-height: 0; }
+  .rail { order: 2; width: 100%; flex-direction: row; justify-content: space-around; gap: 0;
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom)); }
+  .rail > a { width: 72px; }
+  .rail-programs { display: none; }
+  .tabs { column-gap: 15px; }
+  .tabs button { font-size: 15.5px; }
+  .word { font-size: 58px; }
+  .section-head h1 { font-size: 35px; }
+}

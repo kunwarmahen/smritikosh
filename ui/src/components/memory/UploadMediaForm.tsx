@@ -2,19 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FileUp, CheckCircle2, AlertCircle, Loader2, Upload, X, Image, Mic } from 'lucide-react';
+import { CheckCircle2, FileUp, Loader2, Upload } from "lucide-react";
+import { Dialog } from "@/components/Dialog";
 import { useSession } from 'next-auth/react';
 import { useUploadMedia, useMediaStatus, useConfirmMediaFacts, useVoiceEnrollmentStatus } from '@/hooks/useMemory';
-import { PendingFact } from '@/types';
 
 type MediaCategory = 'voice_note' | 'meeting' | 'document' | 'image';
 type ContentType = 'voice_note' | 'meeting_recording' | 'document' | 'receipt' | 'screenshot' | 'whiteboard';
 type Step = 'upload' | 'processing' | 'review' | 'success' | 'nothing_found' | 'error';
 
 const IMAGE_SUBTYPES: { value: ContentType; label: string; hint: string }[] = [
-  { value: 'receipt', label: '🧾 Receipt', hint: 'Extracts purchase/lifestyle signals' },
-  { value: 'screenshot', label: '🖥 Screenshot', hint: 'Extracts tool/tech/workflow signals' },
-  { value: 'whiteboard', label: '📋 Whiteboard', hint: 'Extracts project/goal/decision signals' },
+  { value: 'receipt', label: 'Receipt', hint: 'What you bought, and where' },
+  { value: 'screenshot', label: 'Screenshot', hint: 'What you use and work on' },
+  { value: 'whiteboard', label: 'Whiteboard', hint: 'Plans and decisions' },
 ];
 
 interface UploadMediaFormProps {
@@ -76,16 +76,16 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    e.currentTarget.classList.add('border-violet-400', 'bg-violet-950');
+    e.currentTarget.classList.add('border-accent', 'bg-accent-soft');
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    e.currentTarget.classList.remove('border-violet-400', 'bg-violet-950');
+    e.currentTarget.classList.remove('border-accent', 'bg-accent-soft');
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    e.currentTarget.classList.remove('border-violet-400', 'bg-violet-950');
+    e.currentTarget.classList.remove('border-accent', 'bg-accent-soft');
     handleFileSelect(e.dataTransfer.files);
   };
 
@@ -100,14 +100,19 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
     formData.append('file', selectedFile);
 
     setStep('processing');
-    const result = await uploadMedia.mutateAsync(formData);
-    setMediaId(result.media_id);
+    try {
+      const result = await uploadMedia.mutateAsync(formData);
+      setMediaId(result.media_id);
+    } catch {
+      setStep('upload');  // where the reason is shown, with the file still picked
+    }
   };
 
-  const handleConfirmFacts = async () => {
+  // What to keep is handed in: the ticks just cleared aren't cleared yet
+  // in this render, and "Keep none" would have kept them all.
+  const handleConfirmFacts = async (confirmedIndices: number[]) => {
     if (!mediaId || !session) return;
 
-    const confirmedIndices = Array.from(selectedFactIndices);
     await confirmFacts.mutateAsync({
       mediaId,
       user_id: session.user.id,
@@ -123,37 +128,22 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
   // ── Step: Upload ──────────────────────────────────────────────────────
   if (step === 'upload') {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-xl shadow-2xl">
-          {/* Header */}
-          <div className="border-b border-zinc-200 dark:border-zinc-800 p-5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Upload className="h-5 w-5 text-violet-400" />
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Upload Media</h2>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div className="p-5 space-y-4">
+      <Dialog title="Add from a file" onClose={onClose} wide>
+          <div className="space-y-4">
             {/* Dropzone */}
             <div
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600"
+              role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
+              className="border-2 border-dashed border-line rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-ink-3"
               onClick={() => fileInputRef.current?.click()}
             >
-              <FileUp className="h-12 w-12 text-zinc-600 mx-auto mb-3" />
-              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                {selectedFile ? selectedFile.name : 'Drop file or click to browse'}
+              <FileUp className="h-12 w-12 text-ink-3 mx-auto mb-3" />
+              <p className="text-sm font-medium text-ink mb-1">
+                {selectedFile ? selectedFile.name : 'Pick a file, or drop one here'}
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-ink-3">
                 {mediaCategory === 'voice_note'
                   ? 'MP3, WAV, M4A, WebM (max 25 MB)'
                   : mediaCategory === 'meeting'
@@ -179,14 +169,14 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
 
             {/* Category Selector */}
             <div>
-              <label className="label">Content Type</label>
+              <label className="label">What it is</label>
               <div className="flex gap-2 mt-2 flex-wrap">
                 {(
                   [
-                    { value: 'voice_note', label: '🎙 Voice Note' },
-                    { value: 'meeting', label: '🎧 Meeting' },
-                    { value: 'document', label: '📄 Document' },
-                    { value: 'image', label: '🖼 Image' },
+                    { value: 'voice_note', label: 'Voice note' },
+                    { value: 'meeting', label: 'Meeting' },
+                    { value: 'document', label: 'Document' },
+                    { value: 'image', label: 'Image' },
                   ] as { value: MediaCategory; label: string }[]
                 ).map(({ value, label }) => (
                   <button
@@ -197,8 +187,8 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
                     }}
                     className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                       mediaCategory === value
-                        ? 'bg-violet-600 text-white'
-                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                        ? 'bg-accent text-on-accent'
+                        : 'bg-sunk text-ink-2 hover:bg-sunk'
                     }`}
                   >
                     {label}
@@ -211,35 +201,35 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
             {mediaCategory === 'meeting' && (
               <div className={`rounded-lg px-4 py-3 text-xs ${
                 enrollmentStatus.data?.has_embedding
-                  ? 'bg-emerald-950/40 border border-emerald-800/50 text-emerald-300'
-                  : 'bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400'
+                  ? 'bg-sunk border border-ok text-ok'
+                  : 'bg-sunk border border-line text-ink-2'
               }`}>
                 {enrollmentStatus.data?.has_embedding ? (
                   <>
-                    <p className="font-medium mb-0.5">Speaker matching enabled</p>
-                    <p>Your enrolled voice will be used to identify your speech segments automatically.</p>
+                    <p className="font-medium mb-0.5">Your voice is known</p>
+                    <p>Only what you say in it is remembered.</p>
                   </>
                 ) : enrollmentStatus.data?.enrolled ? (
                   <>
-                    <p className="font-medium mb-0.5 text-amber-300">Enrolled without speaker embedding</p>
+                    <p className="font-medium mb-0.5 text-accent-ink">Your voice sample is kept, but not in use</p>
                     <p>
-                      Install resemblyzer for speaker matching:{' '}
-                      <code className="font-mono bg-zinc-700 px-1 rounded">pip install resemblyzer</code>
+                      To tell voices apart, this computer needs:{' '}
+                      <code className="font-mono bg-line px-1 rounded">pip install resemblyzer</code>
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="font-medium mb-0.5">No voice enrolled</p>
+                    <p className="font-medium mb-0.5">Your voice isn't known</p>
                     <p>
-                      First-person filter will be applied to the full transcript.{' '}
+                      Everyone in it is read, and only what sounds like you is kept.{' '}
                       <Link
                         href="/dashboard/settings/voice-enrollment"
-                        className="text-violet-400 hover:text-violet-300 underline"
+                        className="text-accent-ink hover:text-accent-ink underline"
                         onClick={onClose}
                       >
-                        Enroll your voice
+                        Record your voice
                       </Link>{' '}
-                      for accurate speaker matching.
+                      to do better.
                     </p>
                   </>
                 )}
@@ -249,7 +239,7 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
             {/* Image subtype selector */}
             {mediaCategory === 'image' && (
               <div>
-                <label className="label">Image Type</label>
+                <label className="label">A picture of</label>
                 <div className="flex flex-col gap-2 mt-2">
                   {IMAGE_SUBTYPES.map(({ value, label, hint }) => (
                     <button
@@ -257,12 +247,12 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
                       onClick={() => setImageSubtype(value)}
                       className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-colors text-left ${
                         imageSubtype === value
-                          ? 'bg-violet-600/20 border border-violet-500 text-zinc-900 dark:text-zinc-100'
-                          : 'bg-zinc-100 dark:bg-zinc-800 border border-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                          ? 'bg-accent-soft border border-accent text-ink'
+                          : 'bg-sunk border border-transparent text-ink-2 hover:bg-sunk'
                       }`}
                     >
                       <span className="font-medium">{label}</span>
-                      <span className="text-xs text-zinc-500 ml-auto">{hint}</span>
+                      <span className="text-xs text-ink-3 ml-auto">{hint}</span>
                     </button>
                   ))}
                 </div>
@@ -271,18 +261,18 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
 
             {/* Context Note */}
             <div>
-              <label className="label">Context (Optional)</label>
-              <textarea
+              <label className="label">About it (you can leave it out)</label>
+              <textarea aria-label="About it (you can leave it out)"
                 value={contextNote}
                 onChange={(e) => setContextNote(e.target.value)}
-                placeholder="What should I know about this file?"
+                placeholder="Who is speaking, or what it is about"
                 className="input w-full min-h-20 resize-none"
               />
             </div>
           </div>
 
           {/* Footer */}
-          <div className="border-t border-zinc-200 dark:border-zinc-800 p-4 flex justify-end gap-3">
+          <div className="mt-5 flex justify-end gap-3">
             <button
               onClick={onClose}
               className="btn-secondary"
@@ -297,7 +287,7 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
               {uploadMedia.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Uploading…
+                  Sending…
                 </>
               ) : (
                 <>
@@ -309,65 +299,39 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
           </div>
 
           {uploadMedia.isError && (
-            <div className="bg-rose-50 dark:bg-rose-950 border-t border-rose-200 dark:border-rose-800 px-5 py-3 text-sm text-rose-600 dark:text-rose-300">
-              {uploadMedia.error?.message || 'Upload failed'}
+            <div className="bg-clay-soft border-t border-clay px-5 py-3 text-sm text-clay">
+              {uploadMedia.error?.message || "It wasn't sent. Try again."}
             </div>
           )}
-        </div>
-      </div>
+      </Dialog>
     );
   }
 
   // ── Step: Processing ──────────────────────────────────────────────────
   if (step === 'processing') {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-2xl p-8 text-center">
-          <Loader2 className="h-12 w-12 text-violet-400 mx-auto mb-4 animate-spin" />
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Processing…</h3>
-          <p className="text-sm text-zinc-400">
-            {mediaCategory === 'voice_note'
-              ? 'Transcribing'
-              : mediaCategory === 'meeting'
-              ? 'Transcribing and identifying speakers in'
-              : mediaCategory === 'image'
-              ? 'Analysing image'
-              : 'Analysing'}{' '}
-            your file
-          </p>
-        </div>
-      </div>
+      <Dialog title="Reading it" onClose={onClose}>
+          <Loader2 className="mb-3 h-8 w-8 animate-spin text-accent-ink" />
+          <p>A long recording can take a few minutes.</p>
+      </Dialog>
     );
   }
 
   // ── Step: Review ──────────────────────────────────────────────────────
   if (step === 'review' && mediaStatus.data) {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-2xl">
-          {/* Header */}
-          <div className="border-b border-zinc-200 dark:border-zinc-800 p-5 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Review Facts</h2>
-            <button
-              onClick={onClose}
-              className="text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div className="p-5 space-y-4">
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">
+      <Dialog title="Worth remembering?" onClose={onClose} wide>
+          <div className="space-y-4">
+            <p className="text-sm text-ink">
               Found {mediaStatus.data.facts_pending_review} thing
-              {mediaStatus.data.facts_pending_review !== 1 ? 's' : ''} that might be worth remembering:
+              {mediaStatus.data.facts_pending_review !== 1 ? 's' : ''}. Tick what to keep.
             </p>
 
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {mediaStatus.data.pending_facts.map((fact, idx) => (
                 <label
                   key={idx}
-                  className="flex items-start gap-3 p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer transition-colors group"
+                  className="flex items-start gap-3 p-3 rounded-lg bg-sunk hover:bg-sunk cursor-pointer transition-colors group"
                 >
                   <input
                     type="checkbox"
@@ -384,15 +348,15 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
                     className="mt-0.5"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 break-words">
+                    <p className="text-sm font-medium text-ink break-words">
                       {fact.content}
                     </p>
                     <div className="flex gap-2 mt-1 flex-wrap">
-                      <span className="text-xs bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 px-2 py-0.5 rounded">
+                      <span className="text-xs bg-sunk text-ink px-2 py-0.5 rounded">
                         {fact.category}
                       </span>
-                      <span className="text-xs text-zinc-400">
-                        {Math.round(fact.relevance_score * 100)}% relevant
+                      <span className="text-xs text-ink-3">
+                        {Math.round(fact.relevance_score * 100)}% sure it matters
                       </span>
                     </div>
                   </div>
@@ -402,18 +366,16 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
           </div>
 
           {/* Footer */}
-          <div className="border-t border-zinc-200 dark:border-zinc-800 p-4 flex justify-end gap-3">
+          <div className="mt-5 flex justify-end gap-3">
             <button
-              onClick={() => {
-                setSelectedFactIndices(new Set());
-                handleConfirmFacts();
-              }}
+              onClick={() => handleConfirmFacts([])}
+              disabled={confirmFacts.isPending}
               className="btn-secondary"
             >
-              Dismiss All
+              Keep none
             </button>
             <button
-              onClick={handleConfirmFacts}
+              onClick={() => handleConfirmFacts([...selectedFactIndices])}
               disabled={selectedFactIndices.size === 0 || confirmFacts.isPending}
               className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
@@ -425,24 +387,20 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  Save {selectedFactIndices.size > 0 ? selectedFactIndices.size : 0}
+                  Keep {selectedFactIndices.size}
                 </>
               )}
             </button>
           </div>
-        </div>
-      </div>
+      </Dialog>
     );
   }
 
   // ── Step: Success ─────────────────────────────────────────────────────
   if (step === 'success') {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-2xl p-8 text-center">
-          <CheckCircle2 className="h-12 w-12 text-emerald-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Memories Saved!</h3>
-          <p className="text-sm text-zinc-400 mb-6">
+      <Dialog title="Remembered" onClose={onClose}>
+          <p className="mb-5">
             Saved {savedCount} fact{savedCount !== 1 ? 's' : ''}
           </p>
           <button
@@ -451,20 +409,16 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
           >
             Done
           </button>
-        </div>
-      </div>
+      </Dialog>
     );
   }
 
   // ── Step: Nothing Found ───────────────────────────────────────────────
   if (step === 'nothing_found') {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-2xl p-8 text-center">
-          <AlertCircle className="h-12 w-12 text-amber-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Nothing Found</h3>
-          <p className="text-sm text-zinc-400 mb-6">
-            No extractable content was found in this file. Try adding a context note to help guide the analysis.
+      <Dialog title="Nothing to remember in it" onClose={onClose}>
+          <p className="mb-5">
+            Say a little about the file when you add it, and try again.
           </p>
           <button
             onClick={onClose}
@@ -472,19 +426,15 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
           >
             Back
           </button>
-        </div>
-      </div>
+      </Dialog>
     );
   }
 
   // ── Step: Error ───────────────────────────────────────────────────────
   if (step === 'error' && mediaStatus.data?.message) {
     return (
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-2xl p-8 text-center">
-          <AlertCircle className="h-12 w-12 text-rose-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Processing Error</h3>
-          <p className="text-sm text-zinc-400 mb-6">
+      <Dialog title="It couldn't be read" onClose={onClose}>
+          <p className="mb-5">
             {mediaStatus.data.message}
           </p>
           <button
@@ -493,8 +443,7 @@ export function UploadMediaForm({ onClose }: UploadMediaFormProps) {
           >
             Close
           </button>
-        </div>
-      </div>
+      </Dialog>
     );
   }
 

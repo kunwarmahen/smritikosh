@@ -1,17 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Key, Plus, Trash2, Copy, Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { PageHead } from "@/components/layout/Shell";
+import { Empty, Failed, Loading } from "@/components/states";
+import { Dialog } from "@/components/Dialog";
 import { clsx } from "clsx";
-import { formatDistanceToNow } from "date-fns";
+import { ago } from "@/lib/ago";
 import { useSession } from "next-auth/react";
 import { useApiKeys, useCreateApiKey, useRevokeApiKey, type ApiKeyItem } from "@/hooks/useApiKeys";
 
 const BASE_SCOPES = [
-  { value: "read",  label: "Read",  description: "GET endpoints: search, context, identity, facts" },
-  { value: "write", label: "Write", description: "POST/PATCH/DELETE on memory and ingest endpoints" },
+  { value: "read",  label: "Read",  description: "Search and see what is remembered" },
+  { value: "write", label: "Write", description: "Add, change and delete memories" },
 ];
-const ADMIN_SCOPE = { value: "admin", label: "Admin", description: "Admin endpoints: user management, jobs, health checks" };
+const ADMIN_SCOPE = { value: "admin", label: "Admin", description: "Manage everyone's accounts and upkeep" };
 
 // ── New key modal ──────────────────────────────────────────────────────────────
 
@@ -45,14 +48,14 @@ function NewKeyModal({ onClose }: { onClose: () => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!name.trim()) { setError("Name is required."); return; }
-    if (selectedAppIds.length === 0) { setError("Select at least one app."); return; }
-    if (selectedScopes.length === 0) { setError("Select at least one scope."); return; }
+    if (!name.trim()) { setError("Give it a name."); return; }
+    if (selectedAppIds.length === 0) { setError("Pick at least one app."); return; }
+    if (selectedScopes.length === 0) { setError("Pick at least one thing it may do."); return; }
     create.mutate(
       { name: name.trim(), app_ids: selectedAppIds, scopes: selectedScopes },
       {
         onSuccess: (data) => setCreatedKey(data.key),
-        onError: (err) => setError(err.message ?? "Failed to create key."),
+        onError: (err) => setError(err.message ?? "The key wasn't made. Try again."),
       },
     );
   }
@@ -65,30 +68,13 @@ function NewKeyModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-zinc-950/80 backdrop-blur-sm" onClick={!createdKey ? onClose : undefined} />
-      <div className="relative z-10 w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {createdKey ? "Key created" : "New API key"}
-          </h2>
-        </div>
-
-        {/* Success state — show key once */}
+    <Dialog title={createdKey ? "Your new key" : "New key"} onClose={onClose} stay={!!createdKey}>
         {createdKey ? (
-          <div className="p-5 space-y-4">
-            <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg px-3 py-2.5">
-              <p className="text-xs text-amber-400 font-medium mb-1">Store this key now</p>
-              <p className="text-xs text-amber-500/80">
-                It won't be shown again. If you lose it, revoke and generate a new one.
-              </p>
-            </div>
-
-            <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 flex items-center gap-2">
-              <code className="flex-1 text-xs text-violet-300 font-mono break-all">{createdKey}</code>
-              <button onClick={copyKey} className="flex-shrink-0 text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors">
-                {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-              </button>
+          <div className="space-y-4">
+            <p className="note mb-0"><b>Copy it now.</b> It&apos;s shown only this once. If you lose it, delete it and make another.</p>
+            <div className="bg-paper border border-line rounded-lg p-3 flex items-center gap-2">
+              <code className="flex-1 text-xs text-accent-ink font-mono break-all">{createdKey}</code>
+              <button onClick={copyKey} className="go flex-shrink-0">{copied ? "Copied" : "Copy"}</button>
             </div>
 
             <button onClick={onClose} className="btn-primary w-full justify-center">
@@ -96,86 +82,73 @@ function NewKeyModal({ onClose }: { onClose: () => void }) {
             </button>
           </div>
         ) : (
-          <form onSubmit={submit} className="p-5 space-y-3">
+          <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="label">Key name</label>
-              <input
+              <label className="label">What it is for</label>
+              <input aria-label="What it is for"
                 type="text"
                 className="input"
-                placeholder="My n8n integration"
+                placeholder="My own script"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 autoFocus
               />
             </div>
             <div>
-              <label className="label">App access</label>
+              <label className="label">Which apps&apos; memory</label>
               <div className="flex flex-wrap gap-2 mt-1">
                 {availableAppIds.map((id) => (
                   <button
                     key={id}
-                    type="button"
+                    type="button" aria-pressed={selectedAppIds.includes(id)}
                     onClick={() => toggleAppId(id)}
                     className={clsx(
                       "px-2.5 py-1 rounded-md text-xs font-mono border transition-colors",
                       selectedAppIds.includes(id)
-                        ? "bg-violet-500/15 border-violet-500/40 text-violet-300"
-                        : "bg-zinc-100 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300",
+                        ? "bg-accent-soft border-accent text-accent-ink"
+                        : "bg-sunk border-line text-ink-3 hover:text-ink",
                     )}
                   >
                     {id}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-zinc-700 mt-1.5">
-                Scope this key to a subset of your apps.
-              </p>
             </div>
 
             <div>
-              <label className="label">Permissions</label>
+              <label className="label">What it may do</label>
               <div className="space-y-2 mt-1">
                 {ALL_SCOPES.map((s) => (
                   <button
                     key={s.value}
-                    type="button"
+                    type="button" aria-pressed={selectedScopes.includes(s.value)}
                     onClick={() => toggleScope(s.value)}
                     className={clsx(
                       "w-full flex items-start gap-3 px-3 py-2.5 rounded-lg border text-left transition-colors",
                       selectedScopes.includes(s.value)
-                        ? "bg-violet-500/10 border-violet-500/40"
-                        : "bg-zinc-50 dark:bg-zinc-800/60 border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600",
+                        ? "bg-accent-soft border-accent"
+                        : "bg-paper border-line hover:border-ink-3",
                     )}
                   >
-                    <div
-                      className={clsx(
-                        "w-4 h-4 mt-0.5 flex-shrink-0 rounded border transition-colors",
-                        selectedScopes.includes(s.value)
-                          ? "bg-violet-500 border-violet-500"
-                          : "border-zinc-300 dark:border-zinc-600",
-                      )}
-                    />
+                    <input type="checkbox" readOnly tabIndex={-1} aria-hidden="true" checked={selectedScopes.includes(s.value)} className="pointer-events-none mt-1 flex-shrink-0" />
                     <div>
                       <p className={clsx(
                         "text-xs font-medium",
                         selectedScopes.includes(s.value)
-                          ? "text-violet-700 dark:text-violet-300"
-                          : "text-zinc-700 dark:text-zinc-300",
+                          ? "text-accent-ink"
+                          : "text-ink",
                       )}>
                         {s.label}
                       </p>
-                      <p className="text-[11px] text-zinc-500 mt-0.5">{s.description}</p>
+                      <p className="text-xs text-ink-3 mt-0.5">{s.description}</p>
                     </div>
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-zinc-600 mt-1.5">
-                Read-only keys are safe for analytics and reporting integrations.
-              </p>
             </div>
 
             {error && (
-              <p className="text-xs text-rose-400 bg-rose-500/8 border border-rose-500/20 rounded-lg px-3 py-2">
+              <p className="text-xs text-clay bg-clay-soft border border-clay rounded-lg px-3 py-2">
                 {error}
               </p>
             )}
@@ -184,13 +157,12 @@ function NewKeyModal({ onClose }: { onClose: () => void }) {
               <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
               <button type="submit" disabled={create.isPending} className="btn-primary flex-1 justify-center">
                 {create.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Generate key
+                Make the key
               </button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -198,143 +170,51 @@ function NewKeyModal({ onClose }: { onClose: () => void }) {
 
 function KeyRow({ apiKey }: { apiKey: ApiKeyItem }) {
   const revoke = useRevokeApiKey();
-  const [confirm, setConfirm] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const may = apiKey.scopes ?? ["read", "write"];
 
   return (
-    <div className="flex items-center justify-between py-3 border-b border-zinc-200 dark:border-zinc-800/60 last:border-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center flex-shrink-0">
-          <Key className="w-3.5 h-3.5 text-zinc-500" />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="text-sm text-zinc-800 dark:text-zinc-200 truncate">{apiKey.name}</p>
-            {(apiKey.scopes ?? ["read", "write"]).map((s) => (
-              <span
-                key={s}
-                className={clsx(
-                  "text-[10px] px-1.5 py-0.5 rounded-full border font-medium flex-shrink-0",
-                  s === "write"
-                    ? "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400"
-                    : s === "admin"
-                    ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
-                    : "bg-zinc-100 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-500",
-                )}
-              >
-                {s}
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <code className="text-xs text-zinc-600 font-mono">
-              sk-smriti-{apiKey.key_prefix}…
-            </code>
-            <span className="text-zinc-700">·</span>
-            <span className="text-xs text-zinc-600">{apiKey.app_ids.join(", ")}</span>
-            <span className="text-zinc-700">·</span>
-            <span className="text-xs text-zinc-600">
-              {apiKey.last_used_at
-                ? `Used ${formatDistanceToNow(new Date(apiKey.last_used_at), { addSuffix: true })}`
-                : "Never used"}
-            </span>
-          </div>
-        </div>
+    <article className="hang" style={{ "--mark": may.includes("admin") ? "var(--clay)" : "var(--haldi)" } as React.CSSProperties}>
+      <p className="font-bold">{apiKey.name}</p>
+      <div className="flex flex-wrap gap-x-4 text-xs text-ink-3">
+        <span className="mono">sk-smriti-{apiKey.key_prefix}…</span>
+        <span>May {may.join(", ")}</span>
+        <span>{apiKey.app_ids.join(", ")}</span>
+        <span>{apiKey.last_used_at ? `Used ${ago(apiKey.last_used_at)}` : "Never used"}</span>
       </div>
-
-      <div className="flex items-center gap-2 flex-shrink-0 ml-4">
-        {!confirm ? (
-          <button
-            onClick={() => setConfirm(true)}
-            className="text-zinc-600 hover:text-rose-400 transition-colors p-1.5 rounded-md hover:bg-rose-500/10"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
+      {asking ? (
+        <div className="flex flex-wrap items-center gap-x-5">
+          <span className="text-xs">What uses it stops working.</span>
+          <button onClick={() => revoke.mutate(apiKey.id)} disabled={revoke.isPending} className="go bad">
+            {revoke.isPending ? "Deleting…" : "Yes, delete it"}
           </button>
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <button onClick={() => setConfirm(false)} className="btn-secondary text-xs px-2 py-1">
-              Cancel
-            </button>
-            <button
-              onClick={() => revoke.mutate(apiKey.id)}
-              disabled={revoke.isPending}
-              className="btn-danger text-xs px-2 py-1"
-            >
-              {revoke.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Revoke"}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+          <button onClick={() => setAsking(false)} className="go">Keep it</button>
+        </div>
+      ) : <button onClick={() => setAsking(true)} className="go bad">Delete</button>}
+      {revoke.isError && <p className="text-xs text-clay">It wasn&apos;t deleted. Try again.</p>}
+    </article>
   );
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ApiKeysPage() {
-  const [showModal, setShowModal] = useState(false);
+  const [adding, setAdding] = useState(false);
   const { data: keys = [], isLoading, isError, refetch } = useApiKeys();
 
   return (
-    <div className="max-w-2xl">
-      <div className="mb-6">
-        <h1 className="page-title">API Keys</h1>
-        <p className="text-xs text-zinc-500 mt-1">
-          Use API keys to authenticate SDK and programmatic access. Keys never expire unless revoked.
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        {/* Keys list */}
-        <div className="card">
-          <div className="flex items-center justify-between mb-3">
-            <p className="section-heading">Active keys</p>
-            <button onClick={() => setShowModal(true)} className="btn-primary text-xs px-3 py-1.5">
-              <Plus className="w-3.5 h-3.5" /> New key
-            </button>
-          </div>
-
-          {isLoading && (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-4 h-4 animate-spin text-zinc-600" />
-            </div>
-          )}
-
-          {isError && (
-            <div className="text-center py-8">
-              <p className="text-sm text-rose-400">Failed to load keys.</p>
-              <button onClick={() => refetch()} className="btn-secondary mt-3 text-xs">Retry</button>
-            </div>
-          )}
-
-          {!isLoading && !isError && keys.length === 0 && (
-            <div className="text-center py-10">
-              <Key className="w-8 h-8 text-zinc-800 mx-auto mb-2" />
-              <p className="text-sm text-zinc-500">No API keys yet.</p>
-              <p className="text-xs text-zinc-700 mt-1">Generate a key to use the SDK or external integrations.</p>
-            </div>
-          )}
-
-          {keys.length > 0 && (
-            <div>
-              {keys.map((k) => <KeyRow key={k.id} apiKey={k} />)}
-            </div>
-          )}
-        </div>
-
-        {/* Usage guide */}
-        <div className="card">
-          <p className="section-heading mb-3">Using your key</p>
-          <p className="text-xs text-zinc-500 mb-2">Pass the key as a Bearer token in the Authorization header:</p>
-          <pre className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2.5 text-xs text-violet-600 dark:text-violet-300 font-mono overflow-x-auto">
-{`Authorization: Bearer sk-smriti-your-key-here`}
-          </pre>
-          <p className="text-xs text-zinc-600 mt-3">
-            Keys with <strong>Read</strong> scope can call any GET endpoint. Add <strong>Write</strong> to allow memory writes and session ingest. <strong>Admin</strong> scope grants access to user management and job endpoints — available to admin accounts only.
-          </p>
-        </div>
-      </div>
-
-      {showModal && <NewKeyModal onClose={() => setShowModal(false)} />}
+    <div>
+      <PageHead title="Keys" action={<button onClick={() => setAdding(true)} className="btn-primary">New key</button>}>
+        What a program needs to read or add to your memory. A key works until you delete it.
+      </PageHead>
+      {isLoading && <Loading />}
+      {isError && <Failed retry={refetch}>Your keys couldn&apos;t be read.</Failed>}
+      {!isLoading && !isError && keys.length === 0 && <Empty title="No keys yet">Make one when a program asks for it.</Empty>}
+      {keys.map((k) => <KeyRow key={k.id} apiKey={k} />)}
+      <p className="mt-8 max-w-[66ch] text-ink-2">
+        A program sends its key with each request, as <code className="[overflow-wrap:anywhere]">Authorization: Bearer sk-smriti-…</code>
+      </p>
+      {adding && <NewKeyModal onClose={() => setAdding(false)} />}
     </div>
   );
 }

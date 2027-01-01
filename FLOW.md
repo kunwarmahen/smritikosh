@@ -331,32 +331,28 @@ cross-contamination.
 ## Act 6 — What the UI shows
 
 After a few sessions and a consolidation run, here is what each UI page
-reflects. The header includes a **theme toggle** (sun/moon icon) that
-switches between light and dark mode; the preference is saved to localStorage
-so it persists across page loads. On mobile a **hamburger button** opens the
-sidebar as a drawer overlay.
+reflects.
 
 ### Memories page
 
 A timeline of all events, newest first. Each card shows:
 - The raw text
-- Importance score (coloured bar — higher = more significant)
-- Hybrid search score badge (shown when the page is in search mode)
-- A ✓ badge if the event has been consolidated
-- Cluster label (e.g. "Machine learning & infrastructure")
+- How much it matters, out of 100, and as the length of the mark it hangs by
+- How well it matches, when you search
+- Where it came from
+- Topic (e.g. "Machine learning & infrastructure")
 
 A search bar at the top calls `POST /memory/search` and re-renders the list
 with results sorted by hybrid score. Searching for "JAX" instantly returns the
 most semantically relevant events using the same scoring the API uses — not a
-keyword filter. The score badge on each result shows exactly why it ranked where
-it did.
+keyword filter. The match on each result is the score it ranked by.
 
-An **Export** button calls `GET /memory/export` and downloads all events as
-NDJSON — one JSON object per line. Every row includes raw text, summary,
+`GET /memory/export` (the API; the page has no button for it) downloads all
+events as NDJSON — one JSON object per line. Every row includes raw text, summary,
 importance score, cluster label, and timestamp. Users can verify what the system
 holds about them and import it elsewhere.
 
-### Identity page
+### About you
 
 A synthesised profile built from Neo4j facts + consolidated summaries:
 
@@ -372,26 +368,24 @@ The fact graph is also rendered as an interactive canvas showing nodes
 (alice, Rust, JAX, Neovim...) and labelled edges (LEARNING, MIGRATING_TO,
 USES_EDITOR...). You can see exactly what the system knows and why.
 
-### Clusters page
+### Topics
 
 Events grouped by topic. Clicking a cluster expands it to show the individual
 memory cards. Useful for spotting what domains dominate a user's memory and
 whether clustering has produced meaningful groupings.
 
-### Review page (`/dashboard/review`)
+### To check (`/dashboard/review`)
 
 Auto-extracted memories appear here for human verification. When passive
 extraction produces a value that conflicts with an existing fact, a
-**Fact conflicts** section appears at the top. Each conflict card shows
-the current value vs. the candidate side-by-side with three resolution
-buttons:
+**Two answers to one thing** section appears at the top, with the known
+value and the newly heard one side by side:
 
-- **Keep current** — dismiss the candidate; existing fact unchanged.
-- **Use candidate** — overwrite the existing fact with the new value.
-- **Merge** — type a custom merged value; it is written with confidence
+- **This one**, under either, keeps that one.
+- **Neither, I'll write it** keeps what you type, with confidence
   = max(existing, candidate).
 
-### Audit trail page
+### What happened
 
 A chronological log of every pipeline operation that touched Alice's data:
 
@@ -493,7 +487,7 @@ The next day Alice records a voice note on her phone and uploads it to the dashb
 
 ### Voice note
 
-She selects **Voice Note** and records: *"Reminder to myself — I should start using Notion for project tracking instead of the chaotic Google Doc mess. Also, I finally decided I'm going to the Tokyo conference in September."*
+Under **Memories**, she presses **From a file**, picks **Voice note** and records: *"Reminder to myself — I should start using Notion for project tracking instead of the chaotic Google Doc mess. Also, I finally decided I'm going to the Tokyo conference in September."*
 
 ```
 POST /ingest/media   content_type=voice_note
@@ -556,7 +550,7 @@ Inferred patterns:
 
 These facts are stored with `source_type="cross_system"` and appear in the Review page. The "Tuesday/Wednesday peak" goes to pending because its confidence is above 0.40 but below 0.50 — it needs one more corroborating signal before it becomes active.
 
-Alice sees these in the dashboard's Review page tagged with the **Synthesized** badge (teal). She can approve, dismiss, or let the system promote them automatically after 3 independent corroborations.
+Alice sees these on the dashboard's **To check** page, marked **Put together from others**. She can say that's right, delete them, or let the system promote them automatically after 3 independent corroborations.
 
 ---
 

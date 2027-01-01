@@ -1,25 +1,39 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import "./base.css";
+import "./house/house.css";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { Rail } from "@/components/layout/Rail";
 
 export const metadata: Metadata = {
-  title: "Smritikosh — Memory Dashboard",
-  description: "स्मृतिकोश · Universal AI memory layer",
+  title: "Memory",
+  description: "What your agents remember about you",
+};
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4e4c1" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1f3a" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Apply stored theme before first paint to prevent flash */}
+        {/* the light someone chose, before the first paint; otherwise the computer's own */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('smriti-theme');if(t==='light')document.documentElement.classList.remove('dark');else document.documentElement.classList.add('dark');}catch(e){}})()`,
+            __html: `try{var t=localStorage.getItem('smriti-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`,
           }}
         />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <div className="app">
+          {/* here through every page, the sign-in page too: the script runs once */}
+          <Rail />
+          <main className="pane"><Providers>{children}</Providers></main>
+        </div>
+        <script src="/house.js" defer />
       </body>
     </html>
   );

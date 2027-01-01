@@ -1,435 +1,148 @@
 "use client";
 
-import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { formatDistanceToNow } from "date-fns";
-import {
-  Loader2,
-  CheckCircle2,
-  Trash2,
-  Network,
-  SlidersHorizontal,
-  ThumbsUp,
-  GitMerge,
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
-import { clsx } from "clsx";
-import { useRecentEvents, useSubmitFeedback, useDeleteEvent } from "@/hooks/useMemory";
+import { useMemo, useState } from "react";
+import { PageHead } from "@/components/layout/Shell";
+import { reach } from "@/components/memory/MemoryCard";
+import { isAutoExtracted, SourceBadge, sourceName } from "@/components/memory/SourceBadge";
+import { Empty, Failed, Loading } from "@/components/states";
 import { useContradictions, useResolveContradiction } from "@/hooks/useFacts";
-import { SourceBadge, isAutoExtracted } from "@/components/memory/SourceBadge";
+import { useDeleteEvent, useRecentEvents, useSubmitFeedback } from "@/hooks/useMemory";
+import { ago } from "@/lib/ago";
 import type { MemoryEvent } from "@/types";
 
-const SOURCE_FILTER_OPTIONS = [
-  { value: "all",                  label: "All sources" },
-  { value: "passive_distillation", label: "Distilled" },
-  { value: "passive_streaming",    label: "Streaming" },
-  { value: "trigger_word",         label: "Triggered" },
-  { value: "sdk_middleware",       label: "SDK" },
-  { value: "webhook_ingest",       label: "Webhook" },
-  { value: "tool_use",             label: "Tool" },
-  { value: "media_voice",          label: "Voice Note" },
-  { value: "media_document",       label: "Document" },
-  { value: "media_image",          label: "Image" },
-];
-
-function ReviewCard({ event, onApproved }: { event: MemoryEvent; onApproved: () => void }) {
+function ToCheck({ event, onRight }: { event: MemoryEvent; onRight: () => void }) {
   const router = useRouter();
-  const [approved, setApproved] = useState(false);
-  const submitFeedback = useSubmitFeedback();
-  const deleteEvent = useDeleteEvent();
+  const feedback = useSubmitFeedback();
+  const remove = useDeleteEvent();
 
-  const timeAgo = (() => {
-    try {
-      const ts = event.created_at.endsWith("Z") ? event.created_at : event.created_at + "Z";
-      return formatDistanceToNow(new Date(ts), { addSuffix: true });
-    } catch { return ""; }
-  })();
-
-  async function handleApprove() {
-    setApproved(true);
-    await submitFeedback.mutateAsync({ event_id: event.event_id, feedback_type: "positive" });
-    onApproved();
+  async function right() {
+    await feedback.mutateAsync({ event_id: event.event_id, feedback_type: "positive" });
+    onRight();
   }
-
-  async function handleDelete() {
-    if (!confirm("Remove this memory?")) return;
-    await deleteEvent.mutateAsync(event.event_id);
+  async function wrong() {
+    if (!confirm("Delete this memory? This can't be undone.")) return;
+    await remove.mutateAsync(event.event_id);
   }
 
   return (
-    <div
-      className={clsx(
-        "group bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3.5",
-        "border-l-2 border-l-amber-500/50 transition-all duration-200",
-        approved && "opacity-50 scale-[0.99]",
-      )}
-    >
-      {/* Source + time */}
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <div className="flex items-center gap-2 flex-wrap">
-          {event.source_type && <SourceBadge sourceType={event.source_type} />}
-          {event.consolidated && (
-            <span className="badge bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border border-zinc-200 dark:border-zinc-700/60 text-xs">
-              consolidated
-            </span>
-          )}
-        </div>
-        <span className="text-xs text-zinc-600 flex-shrink-0">{timeAgo}</span>
+    <article className="hang" style={reach(event.importance_score)}>
+      <p className="max-w-[75ch] text-[17px] [overflow-wrap:anywhere]">{event.raw_text}</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+        {event.source_type && <SourceBadge sourceType={event.source_type} />}
+        <span>{ago(event.created_at)}</span>
       </div>
-
-      {/* Text */}
-      <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{event.raw_text}</p>
-
-      {/* Summary */}
-      {event.summary && event.consolidated && (
-        <div className="mt-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
-          <p className="text-xs text-zinc-600 font-medium uppercase tracking-wide mb-1">Summary</p>
-          <p className="text-xs text-zinc-500 leading-relaxed">{event.summary}</p>
-        </div>
-      )}
-
-      {/* Actions */}
-      <div
-        className="flex items-center justify-between mt-3 pt-2.5 border-t border-zinc-200/80 dark:border-zinc-800/60
-                   opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-      >
-        <button
-          onClick={handleApprove}
-          disabled={approved || submitFeedback.isPending}
-          className={clsx(
-            "flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition-colors",
-            approved
-              ? "text-emerald-400 bg-emerald-500/10"
-              : "text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10",
-          )}
-        >
-          {approved
-            ? <><CheckCircle2 className="w-3.5 h-3.5" /> Approved</>
-            : <><ThumbsUp className="w-3.5 h-3.5" /> Approve</>
-          }
-        </button>
-
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => router.push(`/dashboard/memories/${event.event_id}`)}
-            className="flex items-center gap-1.5 text-xs text-zinc-600 hover:text-violet-400
-                       px-2 py-1 rounded hover:bg-violet-500/10 transition-colors"
-          >
-            <Network className="w-3.5 h-3.5" />
-            Graph
-          </button>
-          <button
-            onClick={handleDelete}
-            disabled={deleteEvent.isPending}
-            className="w-6 h-6 flex items-center justify-center rounded text-zinc-700
-                       hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-            title="Remove"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button className="btn-primary" onClick={right} disabled={feedback.isPending}>That&apos;s right</button>
+        <button className="btn-danger" onClick={wrong} disabled={remove.isPending}>Delete</button>
+        <button className="go" onClick={() => router.push(`/dashboard/memories/${event.event_id}`)}>What it led to</button>
+        {(feedback.isError || remove.isError) && <span className="text-xs text-clay">That didn&apos;t work. Try again.</span>}
       </div>
-    </div>
+    </article>
   );
 }
 
-interface ContradictionCardProps {
-  contradiction: {
-    id: string;
-    category: string;
-    key: string;
-    existing_value: string;
-    existing_confidence: number;
-    candidate_value: string;
-    candidate_source: string;
-    candidate_confidence: number;
-    created_at: string;
-  };
-  onResolved: () => void;
+interface Two {
+  id: string; category: string; key: string; created_at: string;
+  existing_value: string; existing_confidence: number;
+  candidate_value: string; candidate_source: string; candidate_confidence: number;
 }
 
-function ContradictionCard({ contradiction, onResolved }: ContradictionCardProps) {
-  const [mergeOpen, setMergeOpen] = useState(false);
-  const [mergedValue, setMergedValue] = useState("");
+function TwoAnswers({ two, onSettled }: { two: Two; onSettled: () => void }) {
+  const [writing, setWriting] = useState(false);
+  const [value, setValue] = useState("");
   const resolve = useResolveContradiction();
 
-  const timeAgo = (() => {
-    try {
-      const ts = contradiction.created_at.endsWith("Z")
-        ? contradiction.created_at
-        : contradiction.created_at + "Z";
-      return formatDistanceToNow(new Date(ts), { addSuffix: true });
-    } catch { return ""; }
-  })();
-
-  async function handleResolve(keep: "existing" | "candidate" | "merge") {
-    if (keep === "merge" && !mergedValue.trim()) return;
-    await resolve.mutateAsync({
-      id: contradiction.id,
-      keep,
-      merged_value: keep === "merge" ? mergedValue.trim() : undefined,
-    });
-    onResolved();
+  async function keep(which: "existing" | "candidate" | "merge") {
+    await resolve.mutateAsync({ id: two.id, keep: which, merged_value: which === "merge" ? value.trim() : undefined });
+    onSettled();
   }
-
-  const isPending = resolve.isPending;
+  const side = (title: string, text: string, about: string, which: "existing" | "candidate") => (
+    <div className="boxed flex flex-col items-start gap-1">
+      <span className="text-xs text-ink-3">{title}</span>
+      <b className="text-[17px] [overflow-wrap:anywhere]">{text}</b>
+      <span className="text-xs text-ink-3">{about}</span>
+      <button className="btn-secondary mt-auto" disabled={resolve.isPending} onClick={() => keep(which)}>This one</button>
+    </div>
+  );
 
   return (
-    <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3.5 border-l-2 border-l-rose-500/50">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
-          <span className="text-xs font-medium text-zinc-500 uppercase tracking-wide">
-            {contradiction.category} · {contradiction.key}
-          </span>
-        </div>
-        <span className="text-xs text-zinc-600 flex-shrink-0">{timeAgo}</span>
+    <article className="hang" style={{ "--mark": "var(--clay)" } as React.CSSProperties}>
+      <h4 className="mb-3 font-bold">
+        Which is true? <span className="font-normal text-ink-2">{two.key.replace(/_/g, " ")} ({two.category}), {ago(two.created_at)}</span>
+      </h4>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {side("Known until now", two.existing_value, `${Math.round(two.existing_confidence * 100)}% sure`, "existing")}
+        {side("Newly heard", two.candidate_value,
+              `${Math.round(two.candidate_confidence * 100)}% sure. ${sourceName(two.candidate_source)}`, "candidate")}
       </div>
-
-      {/* Fact comparison */}
-      <div className="grid grid-cols-2 gap-3 mb-3">
-        <div className="rounded-lg bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/50 p-3">
-          <p className="text-xs font-medium text-zinc-500 mb-1.5">Current</p>
-          <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{contradiction.existing_value}</p>
-          <p className="text-xs text-zinc-500 mt-1.5">
-            conf {(contradiction.existing_confidence * 100).toFixed(0)}%
-          </p>
-        </div>
-        <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 p-3">
-          <p className="text-xs font-medium text-amber-600 dark:text-amber-400 mb-1.5">Candidate</p>
-          <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{contradiction.candidate_value}</p>
-          <p className="text-xs text-zinc-500 mt-1.5">
-            conf {(contradiction.candidate_confidence * 100).toFixed(0)}% · {contradiction.candidate_source}
-          </p>
-        </div>
-      </div>
-
-      {/* Merge text area */}
-      {mergeOpen && (
-        <div className="mb-3">
-          <label className="block text-xs text-zinc-500 mb-1.5">Write the canonical merged value</label>
-          <textarea
-            value={mergedValue}
-            onChange={(e) => setMergedValue(e.target.value)}
-            placeholder={`e.g. "${contradiction.existing_value} (updated: ${contradiction.candidate_value})"`}
-            rows={2}
-            className="w-full text-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700
-                       rounded-lg px-3 py-2 text-zinc-700 dark:text-zinc-300 resize-none
-                       focus:outline-none focus:ring-1 focus:ring-violet-500/50"
-          />
-        </div>
+      {writing ? (
+        <form className="mt-3 flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); if (value.trim()) keep("merge"); }}>
+          <input className="input min-w-[220px] flex-1" autoFocus value={value} aria-label="What is true"
+                 placeholder="What is true, in your words" onChange={(e) => setValue(e.target.value)} />
+          <button className="btn-primary" disabled={!value.trim() || resolve.isPending}>Save</button>
+          <button type="button" className="btn-ghost" onClick={() => setWriting(false)}>Cancel</button>
+        </form>
+      ) : (
+        <button className="go mt-1" onClick={() => setWriting(true)}>Neither, I&apos;ll write it</button>
       )}
-
-      {/* Action buttons */}
-      <div className="flex items-center gap-2 flex-wrap pt-1">
-        <button
-          onClick={() => handleResolve("existing")}
-          disabled={isPending}
-          className="text-xs px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700
-                     text-zinc-600 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200
-                     hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
-        >
-          Keep current
-        </button>
-        <button
-          onClick={() => handleResolve("candidate")}
-          disabled={isPending}
-          className="text-xs px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/50
-                     text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20
-                     transition-colors disabled:opacity-50"
-        >
-          Use candidate
-        </button>
-        <button
-          onClick={() => {
-            if (mergeOpen && mergedValue.trim()) {
-              handleResolve("merge");
-            } else {
-              setMergeOpen((v) => !v);
-            }
-          }}
-          disabled={isPending}
-          className={clsx(
-            "flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-50",
-            mergeOpen && mergedValue.trim()
-              ? "border-violet-400 dark:border-violet-600 bg-violet-500/10 text-violet-700 dark:text-violet-300"
-              : "border-violet-200 dark:border-violet-800/60 text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20",
-          )}
-        >
-          <GitMerge className="w-3.5 h-3.5" />
-          {mergeOpen && mergedValue.trim() ? "Save merged" : mergeOpen ? "Write merge…" : "Merge"}
-          {mergeOpen ? <ChevronUp className="w-3 h-3 ml-0.5" /> : <ChevronDown className="w-3 h-3 ml-0.5" />}
-        </button>
-        {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-400" />}
-      </div>
-    </div>
+      {resolve.isError && <p className="text-xs text-clay">It wasn&apos;t saved. Try again.</p>}
+    </article>
   );
 }
 
 export default function ReviewPage() {
-  const [sourceFilter, setSourceFilter] = useState("all");
-  const [approvedIds, setApprovedIds] = useState<Set<string>>(new Set());
-  const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
-  const [showContradictions, setShowContradictions] = useState(true);
-
+  const [source, setSource] = useState("");
+  const [right, setRight] = useState<Set<string>>(new Set());
+  const [settled, setSettled] = useState<Set<string>>(new Set());
   const { data, isLoading, isError, refetch } = useRecentEvents({ limit: 100 });
-  const { data: contradictionsData, isLoading: contradictionsLoading } = useContradictions();
+  const { data: conflicts } = useContradictions();
 
-  const autoExtracted = useMemo(() => {
-    if (!data?.events) return [];
-    return data.events.filter(
-      (e: MemoryEvent) =>
-        isAutoExtracted(e.source_type) && !approvedIds.has(e.event_id),
-    );
-  }, [data, approvedIds]);
-
-  const filtered = useMemo(() => {
-    if (sourceFilter === "all") return autoExtracted;
-    return autoExtracted.filter((e: MemoryEvent) => e.source_type === sourceFilter);
-  }, [autoExtracted, sourceFilter]);
-
-  const sourceCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const e of autoExtracted) {
-      counts[e.source_type ?? "unknown"] = (counts[e.source_type ?? "unknown"] ?? 0) + 1;
-    }
-    return counts;
-  }, [autoExtracted]);
-
-  const unresolved = useMemo(() => {
-    if (!contradictionsData?.contradictions) return [];
-    return contradictionsData.contradictions.filter((c) => !resolvedIds.has(c.id));
-  }, [contradictionsData, resolvedIds]);
+  const waiting = useMemo(
+    () => (data?.events ?? []).filter((e: MemoryEvent) => isAutoExtracted(e.source_type) && !right.has(e.event_id)),
+    [data, right]);
+  const counts = useMemo(() => {
+    const by = new Map<string, number>();
+    for (const e of waiting) by.set(e.source_type!, (by.get(e.source_type!) ?? 0) + 1);
+    return [...by.entries()];
+  }, [waiting]);
+  const shown = counts.some(([s]) => s === source) ? waiting.filter((e) => e.source_type === source) : waiting;
+  const unsettled = (conflicts?.contradictions ?? []).filter((c) => !settled.has(c.id));
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Review</h1>
-        <p className="text-sm text-zinc-500 mt-1">
-          Auto-extracted memories waiting for your review. Approve or remove them.
-        </p>
-      </div>
-
-      {/* Contradictions section */}
-      {(unresolved.length > 0 || contradictionsLoading) && (
-        <div className="mb-8">
-          <button
-            onClick={() => setShowContradictions((v) => !v)}
-            className="flex items-center gap-2 mb-4 text-sm font-medium text-zinc-700 dark:text-zinc-300"
-          >
-            <AlertTriangle className="w-4 h-4 text-rose-400" />
-            Fact conflicts
-            {unresolved.length > 0 && (
-              <span className="ml-1 bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs px-1.5 py-0.5 rounded-full">
-                {unresolved.length}
-              </span>
-            )}
-            {showContradictions ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
-          </button>
-
-          {showContradictions && (
-            <>
-              {contradictionsLoading ? (
-                <div className="flex items-center gap-2 text-zinc-500 py-4 justify-center">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Loading conflicts…</span>
-                </div>
-              ) : (
-                <div className="space-y-3 mb-2">
-                  {unresolved.map((c) => (
-                    <ContradictionCard
-                      key={c.id}
-                      contradiction={c}
-                      onResolved={() => setResolvedIds((prev) => new Set([...prev, c.id]))}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Filter bar */}
-      <div className="flex items-center gap-3 mb-5">
-        <SlidersHorizontal className="w-4 h-4 text-zinc-600 flex-shrink-0" />
-        <div className="flex items-center gap-2 flex-wrap">
-          {SOURCE_FILTER_OPTIONS.map((opt) => {
-            const count = opt.value === "all"
-              ? autoExtracted.length
-              : (sourceCounts[opt.value] ?? 0);
-            if (opt.value !== "all" && count === 0) return null;
-            return (
-              <button
-                key={opt.value}
-                onClick={() => setSourceFilter(opt.value)}
-                className={clsx(
-                  "text-xs px-2.5 py-1 rounded-md border transition-colors",
-                  sourceFilter === opt.value
-                    ? "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30"
-                    : "bg-zinc-100 dark:bg-zinc-800/60 text-zinc-500 border-zinc-200 dark:border-zinc-700/50 hover:text-zinc-700 dark:hover:text-zinc-300",
-                )}
-              >
-                {opt.label}
-                {count > 0 && (
-                  <span className="ml-1.5 text-zinc-600">{count}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Loading */}
-      {isLoading && (
-        <div className="flex items-center gap-2 text-zinc-500 py-12 justify-center">
-          <Loader2 className="w-5 h-5 animate-spin" />
-          <span className="text-sm">Loading memories…</span>
-        </div>
-      )}
-
-      {/* Error */}
-      {isError && (
-        <div className="card border-rose-500/30 bg-rose-500/5 text-center py-8">
-          <p className="text-rose-400 text-sm">Failed to load memories.</p>
-          <button onClick={() => refetch()} className="btn-secondary mt-3">Retry</button>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && !isError && autoExtracted.length === 0 && unresolved.length === 0 && (
-        <div className="card text-center py-16">
-          <CheckCircle2 className="w-10 h-10 text-emerald-600/60 mx-auto mb-3" />
-          <p className="text-zinc-400 text-sm font-medium">Nothing to review</p>
-          <p className="text-zinc-600 text-xs mt-1">
-            Auto-extracted memories will appear here once passive extraction runs.
-          </p>
-        </div>
-      )}
-
-      {/* Filtered empty */}
-      {!isLoading && !isError && autoExtracted.length > 0 && filtered.length === 0 && (
-        <div className="card text-center py-10">
-          <p className="text-zinc-500 text-sm">No memories for this source filter.</p>
-        </div>
-      )}
-
-      {/* Cards */}
-      {!isLoading && filtered.length > 0 && (
-        <div className="space-y-3">
-          {filtered.map((event: MemoryEvent) => (
-            <ReviewCard
-              key={event.event_id}
-              event={event}
-              onApproved={() =>
-                setApprovedIds((prev) => new Set([...prev, event.event_id]))
-              }
-            />
+      <PageHead title="To check">
+        What was kept without your asking. Say what&apos;s right, and delete what isn&apos;t.
+      </PageHead>
+      {unsettled.length > 0 && (
+        <section className="mb-9">
+          <h3 className="section-heading mb-4">Two answers to one thing</h3>
+          {unsettled.map((c) => (
+            <TwoAnswers key={c.id} two={c} onSettled={() => setSettled(new Set([...settled, c.id]))} />
           ))}
-        </div>
+        </section>
+      )}
+      {isLoading && <Loading />}
+      {isError && <Failed retry={refetch}>Your memories couldn&apos;t be read.</Failed>}
+      {!isLoading && !isError && waiting.length === 0 && unsettled.length === 0 && (
+        <Empty title="Nothing to check">What your agents pick up by themselves comes here first.</Empty>
+      )}
+      {waiting.length > 0 && (
+        <section>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="section-heading">Picked up by itself <span className="font-sans text-sm font-normal text-ink-3">{waiting.length} waiting</span></h3>
+            {counts.length > 1 && (
+              <select className="input w-auto max-w-full" aria-label="Where from" value={source}
+                      onChange={(e) => setSource(e.target.value)}>
+                <option value="">From anywhere</option>
+                {counts.map(([s, n]) => <option key={s} value={s}>{sourceName(s)} ({n})</option>)}
+              </select>
+            )}
+          </div>
+          {shown.map((event) => (
+            <ToCheck key={event.event_id} event={event} onRight={() => setRight((r) => new Set([...r, event.event_id]))} />
+          ))}
+        </section>
       )}
     </div>
   );
