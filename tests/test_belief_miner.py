@@ -692,7 +692,7 @@ class TestRejectedBeliefs:
 
         session = AsyncMock()
         bd = {"statement": "s", "category": "value", "confidence": 0.9}
-        asyncio.get_event_loop().run_until_complete(
+        asyncio.run(
             _upsert_belief(session, "u1", "default", bd, datetime.now(timezone.utc), [])
         )
         stmt = session.execute.call_args.args[0]

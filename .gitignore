@@ -13,7 +13,6 @@ sdk-node/dist/**/*
 **/*/.next/**/*
 .env
 ui/.env.local
-uv.lock
 **/__pycache__/**/*
 **/node_modules/**/*
 local_docs/**/*
