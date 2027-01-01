@@ -27,4 +27,12 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - run: uv sync --locked --extra dev --extra mcp
-      - run: uv run pytest -q -ra --no-cov
+      # what failed is put on the run's own page, readable with no sign-in
+      - name: pytest
+        shell: bash
+        run: |
+          uv run pytest -q -ra --no-cov --tb=short | tee "$RUNNER_TEMP/out" || {
+            said=$(grep -E '^(FAILED|ERROR|E  |tests/.*: )' "$RUNNER_TEMP/out" | head -40)
+            echo "::error title=what failed::${said//$'\n'/%0A}"
+            exit 1
+          }
