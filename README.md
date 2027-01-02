@@ -4373,7 +4373,7 @@ npm run test:watch
 pytest
 ```
 
-The default run executes **~900 tests** in about 10–15 seconds. All tests that require real API keys, a local Ollama server, or running databases are automatically skipped.
+The default run executes **about 1,400 tests** in under a minute. GitHub runs them too, on every push and pull request. All tests that require real API keys, a local Ollama server, or running databases are automatically skipped.
 
 Run the Node.js SDK tests separately:
 
